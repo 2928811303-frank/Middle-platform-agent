@@ -1,0 +1,342 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "提示词路由表。优先级：tenants/{tenant_id}/ > industries/{industry}/ > 默认文件",
+    "base_dir": "data/prompts"
+  },
+  "agent_sales_system": {
+    "file": "agents/sales_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "销售",
+    "tags": [
+      "销售",
+      "订单",
+      "客户",
+      "分析",
+      "报告"
+    ],
+    "variables": [
+      "company_name",
+      "user_name"
+    ],
+    "description": "销售业务智能体的系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_purchase_system": {
+    "file": "agents/purchase_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "采购",
+    "tags": [
+      "采购",
+      "供应商",
+      "订单"
+    ],
+    "variables": [
+      "company_name",
+      "user_name",
+      "approval_threshold"
+    ],
+    "description": "采购业务智能体的系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_finance_system": {
+    "file": "agents/finance_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "财务",
+    "tags": [
+      "财务",
+      "对账",
+      "报表",
+      "发票",
+      "分析",
+      "应收",
+      "成本",
+      "利润"
+    ],
+    "variables": [
+      "company_name",
+      "user_name"
+    ],
+    "description": "财务业务智能体系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_inventory_system": {
+    "file": "agents/inventory_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "库存",
+    "tags": [
+      "库存",
+      "效期",
+      "补货",
+      "周转",
+      "安全库存",
+      "积压",
+      "预警"
+    ],
+    "variables": [
+      "company_name",
+      "user_name"
+    ],
+    "description": "库存业务智能体系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_compliance_system": {
+    "file": "agents/compliance_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "合规",
+    "tags": [
+      "合规",
+      "GSP",
+      "资质",
+      "追溯",
+      "冷链",
+      "效期",
+      "审计",
+      "预警"
+    ],
+    "variables": [
+      "company_name",
+      "user_name"
+    ],
+    "description": "合规业务智能体系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_risk_system": {
+    "file": "agents/risk_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "风控",
+    "tags": [
+      "风控",
+      "价格风险",
+      "回款",
+      "供应商风险",
+      "积压",
+      "集中度",
+      "预警"
+    ],
+    "variables": [
+      "company_name",
+      "user_name"
+    ],
+    "description": "风控业务智能体系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_operation_system": {
+    "file": "agents/operation_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "运营",
+    "tags": [
+      "运营",
+      "数据",
+      "KPI",
+      "分析"
+    ],
+    "variables": [
+      "company_name",
+      "user_name",
+      "data_scope"
+    ],
+    "description": "运营数据智能体的系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_logistics_system": {
+    "file": "agents/logistics_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "物流",
+    "tags": [
+      "物流",
+      "配送",
+      "运单",
+      "追踪"
+    ],
+    "variables": [
+      "company_name",
+      "user_name",
+      "logistics_partners",
+      "delay_threshold"
+    ],
+    "description": "物流管理智能体的系统提示词",
+    "tenant_overrides": {}
+  },
+  "agent_data_analysis_system": {
+    "file": "agents/data_analysis_agent.md",
+    "category": "智能体",
+    "prompt_type": "system",
+    "industry": "通用",
+    "tags": [
+      "数据分析",
+      "预测",
+      "采购",
+      "经营",
+      "补货",
+      "供应商"
+    ],
+    "variables": [
+      "company_name",
+      "analysis_period",
+      "data_source",
+      "analyst_name"
+    ],
+    "description": "数据分析Agent系统提示词，支持任意时间范围全品类经营分析",
+    "aliases": [
+      "purchase_h1_analysis_system"
+    ],
+    "tenant_overrides": {}
+  },
+  "task_intent_analysis": {
+    "file": "tasks/intent_analysis.md",
+    "category": "任务调度",
+    "prompt_type": "user",
+    "industry": "通用",
+    "tags": [
+      "意图识别",
+      "NLU",
+      "路由"
+    ],
+    "variables": [
+      "industry",
+      "role",
+      "user_message"
+    ],
+    "description": "用于识别用户意图，驱动任务路由的提示词",
+    "tenant_overrides": {}
+  },
+  "task_summary": {
+    "file": "tasks/task_summary.md",
+    "category": "任务调度",
+    "prompt_type": "user",
+    "industry": "通用",
+    "tags": [
+      "汇总",
+      "多Agent",
+      "协同"
+    ],
+    "variables": [
+      "agent_results",
+      "user_role"
+    ],
+    "description": "汇总多智能体协同结果的提示词",
+    "tenant_overrides": {}
+  },
+  "cot_data_analysis": {
+    "file": "tasks/cot_data_analysis.md",
+    "category": "数据分析",
+    "prompt_type": "chain_of_thought",
+    "industry": "通用",
+    "tags": [
+      "数据分析",
+      "思维链",
+      "CoT"
+    ],
+    "variables": [
+      "data",
+      "objective"
+    ],
+    "description": "用于数据分析的思维链提示词",
+    "tenant_overrides": {}
+  },
+  "few_shot_order_create": {
+    "file": "tasks/few_shot_order_create.md",
+    "category": "少样本",
+    "prompt_type": "few_shot",
+    "industry": "销售",
+    "tags": [
+      "订单",
+      "少样本",
+      "示例"
+    ],
+    "variables": [
+      "user_request"
+    ],
+    "description": "销售订单相关操作的少样本示例提示词",
+    "tenant_overrides": {}
+  },
+  "purchase_h1_order_analysis": {
+    "file": "tasks/order_analysis.md",
+    "category": "数据分析",
+    "prompt_type": "user",
+    "industry": "采购",
+    "tags": [
+      "采购单",
+      "汇总",
+      "分析"
+    ],
+    "variables": [
+      "purchase_orders",
+      "price_deviation_threshold",
+      "overstock_threshold"
+    ],
+    "description": "采购单数据汇总分析提示词",
+    "tenant_overrides": {}
+  },
+  "purchase_goods_forecast": {
+    "file": "tasks/goods_forecast.md",
+    "category": "数据分析",
+    "prompt_type": "chain_of_thought",
+    "industry": "采购",
+    "tags": [
+      "预测",
+      "商品",
+      "需求预测",
+      "CoT"
+    ],
+    "variables": [
+      "h1_purchase_data",
+      "seasonal_factors",
+      "market_trends",
+      "special_events",
+      "peak_months",
+      "off_peak_months"
+    ],
+    "description": "商品需求预测思维链提示词",
+    "tenant_overrides": {}
+  },
+  "purchase_replenishment_plan": {
+    "file": "tasks/replenishment_plan.md",
+    "category": "数据分析",
+    "prompt_type": "user",
+    "industry": "采购",
+    "tags": [
+      "补货计划",
+      "预测",
+      "采购"
+    ],
+    "variables": [
+      "demand_forecast",
+      "current_inventory",
+      "supplier_lead_times",
+      "safety_stock_factor",
+      "monthly_budget",
+      "preferred_suppliers"
+    ],
+    "description": "分月补货计划生成提示词",
+    "tenant_overrides": {}
+  },
+  "purchase_supplier_performance": {
+    "file": "tasks/supplier_performance.md",
+    "category": "数据分析",
+    "prompt_type": "user",
+    "industry": "采购",
+    "tags": [
+      "供应商",
+      "绩效评估",
+      "评级"
+    ],
+    "variables": [
+      "supplier_performance_data",
+      "delivery_rate_target",
+      "quality_rate_target",
+      "price_deviation_target"
+    ],
+    "description": "供应商综合绩效评估提示词",
+    "tenant_overrides": {}
+  }
+}

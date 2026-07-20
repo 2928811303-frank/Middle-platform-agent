@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医药供应链 AI 助手</title>
+<!-- marked.js for Markdown rendering -->
+<script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+<script>if(typeof marked==='undefined'){document.write('<script src="https://unpkg.com/marked@9/marked.min.js"><\/script>');}</script>
+<!-- highlight.js for code blocks -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/highlight.min.js"></script>
+<script>if(typeof hljs==='undefined'){document.write('<script src="https://unpkg.com/@highlightjs/cdn-assets@11/highlight.min.js"><\/script>');}</script>
+<!-- ECharts for data visualization -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>if(typeof echarts==='undefined'){document.write('<script src="https://unpkg.com/echarts@5/dist/echarts.min.js"><\/script>');}</script>
+<!-- html2canvas + jsPDF for export -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --sidebar-w: 260px;
+  --topbar-h: 52px;
+  --bg: #f7f8fc;
+  --surface: #ffffff;
+  --border: #e2e5ed;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --text: #1a1c20;
+  --text-muted: #6b7280;
+  --user-bubble: #2563eb;
+  --ai-bubble: #ffffff;
+  --shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); }
+
+/* ── Layout ───────────────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: #111318; color: #e8eaf0;
+  display: flex; flex-direction: column;
+  border-right: 1px solid #1e2130;
+}
+
+/* 品牌区 */
+.sidebar-brand {
+  padding: 16px 14px 12px;
+  border-bottom: 1px solid #1e2130;
+  flex-shrink: 0;
+}
+.logo {
+  font-size: 14px; font-weight: 700; color: #fff;
+  display: flex; align-items: center; gap: 9px;
+  margin-bottom: 12px;
+}
+.logo-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+.logo-title { font-size: 13.5px; font-weight: 700; color: #f1f5f9; }
+.logo-sub { font-size: 10.5px; color: #4b5563; font-weight: 400; }
+
+.new-chat-btn {
+  width: 100%; padding: 9px 14px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: none; border-radius: 9px;
+  color: #fff; font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: opacity .15s, transform .1s;
+  font-weight: 500; letter-spacing: .01em;
+}
+.new-chat-btn:hover { opacity: .88; }
+.new-chat-btn:active { transform: scale(.98); }
+.new-chat-btn .plus {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(255,255,255,.22);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1; flex-shrink: 0;
+}
+
+/* 搜索 */
+.sidebar-search {
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid #1e2130;
+  flex-shrink: 0;
+}
+.search-input-wrap { position: relative; }
+.search-icon {
+  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  color: #4b5563; font-size: 13px; pointer-events: none; line-height: 1;
+}
+.search-input {
+  width: 100%; padding: 7px 10px 7px 30px;
+  background: #1a1d28; border: 1px solid #2a2d3e;
+  border-radius: 8px; color: #c9cdd8; font-size: 12.5px;
+  outline: none; font-family: inherit;
+  transition: border-color .15s;
+}
+.search-input::placeholder { color: #3d4456; }
+.search-input:focus { border-color: #2563eb; background: #1e2233; }
+
+/* 会话列表容器 */
+.session-list-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.session-list { flex: 1; overflow-y: auto; padding: 4px 8px 8px; }
+.session-list::-webkit-scrollbar { width: 3px; }
+.session-list::-webkit-scrollbar-thumb { background: #2a2d3e; border-radius: 2px; }
+.session-list::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+/* 分组标题 */
+.session-group-label {
+  padding: 10px 8px 4px;
+  font-size: 10.5px; color: #3b4156;
+  text-transform: uppercase; letter-spacing: .7px; font-weight: 600;
+}
+
+.session-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; color: #7c8494;
+  transition: all .12s; position: relative;
+  margin-bottom: 1px;
+}
+.session-item:hover { background: #1a1d28; color: #c9cdd8; }
+.session-item.active { background: #172041; color: #93c5fd; }
+.session-item.active::before {
+  content: ''; position: absolute; left: 0; top: 20%; bottom: 20%;
+  width: 2.5px; border-radius: 2px; background: #3b82f6;
+}
+.session-item .s-icon { font-size: 13px; flex-shrink: 0; opacity: .7; }
+.session-item.active .s-icon { opacity: 1; }
+.session-item .s-title {
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12.5px;
+}
+.session-item .s-actions { display: none; gap: 2px; flex-shrink: 0; }
+.session-item:hover .s-actions,
+.session-item.active .s-actions { display: flex; }
+.s-action-btn {
+  background: none; border: none; color: #3b4156; cursor: pointer;
+  font-size: 13px; padding: 3px 5px; border-radius: 4px;
+  transition: color .12s, background .12s; line-height: 1;
+}
+.s-action-btn:hover { color: #e8eaf0; background: #2a2d3e; }
+.s-action-btn.danger:hover { color: #f87171; background: rgba(239,68,68,.1); }
+
+/* 空态 */
+.session-empty {
+  text-align: center; padding: 32px 16px;
+  color: #3b4156; font-size: 12.5px; line-height: 1.8;
+}
+.session-empty .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: .5; display: block; }
+
+/* Footer */
+.sidebar-footer {
+  padding: 8px 10px 12px;
+  border-top: 1px solid #1e2130;
+  flex-shrink: 0;
+}
+.user-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #1a2033;
+  border: 1px solid #232840;
+  cursor: default;
+  transition: background 0.15s, border-color 0.15s;
+}
+.user-card:hover { background: #1e2540; border-color: #2d3a5e; }
+.user-avatar {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg, #3b6bfa, #7c3aed);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+  letter-spacing: 0;
+}
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; color: #d0d5e8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-role { font-size: 11px; color: #4a5270; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logout-btn {
+  background: none; border: none;
+  color: #4a5270; cursor: pointer;
+  font-size: 17px; padding: 4px 5px;
+  border-radius: 6px; flex-shrink: 0;
+  transition: color 0.15s, background 0.15s; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.logout-btn:hover { color: #f87171; background: rgba(239,68,68,.1); }
+
+/* ── Main chat area ──────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* Topbar */
+.topbar {
+  height: var(--topbar-h); flex-shrink: 0;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 20px; gap: 12px;
+  box-shadow: var(--shadow);
+}
+.topbar-title {
+  flex: 1; font-size: 15px; font-weight: 600; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.topbar-title span { cursor: pointer; }
+.topbar-title span:hover { text-decoration: underline; text-decoration-color: #ddd; }
+
+/* Model selector */
+.model-selector-wrap { position: relative; }
+.model-selector {
+  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 12px; background: var(--surface);
+  color: var(--text); cursor: pointer; appearance: none;
+  min-width: 160px; max-width: 220px;
+}
+.model-selector:focus { outline: none; border-color: var(--primary); }
+.selector-arrow {
+  position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%); pointer-events: none; color: var(--text-muted); font-size: 11px;
+}
+
+.topbar-actions { display: flex; gap: 6px; }
+.topbar-btn {
+  padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 12px; background: var(--surface); cursor: pointer; color: var(--text-muted);
+  transition: all .15s; display: flex; align-items: center; gap: 4px;
+}
+.topbar-btn:hover { background: var(--bg); border-color: #c8ccd8; color: var(--text); }
+.topbar-btn.danger:hover { border-color: #fca5a5; color: #ef4444; background: #fff5f5; }
+
+/* Messages area */
+.messages-wrap {
+  flex: 1; overflow-y: auto; padding: 24px 0;
+  display: flex; flex-direction: column;
+}
+.messages-wrap::-webkit-scrollbar { width: 6px; }
+.messages-wrap::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+.messages-inner {
+  max-width: 780px; width: 100%; margin: 0 auto; padding: 0 20px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* Welcome screen */
+.welcome {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 20px;
+  text-align: center; padding: 40px 20px;
+}
+.welcome-icon { font-size: 52px; }
+.welcome h2 { font-size: 22px; font-weight: 700; color: var(--text); }
+.welcome p { font-size: 14px; color: var(--text-muted); max-width: 440px; line-height: 1.6; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.suggestion-chip {
+  padding: 8px 14px; border: 1px solid var(--border); border-radius: 20px;
+  font-size: 13px; cursor: pointer; background: var(--surface); color: var(--text);
+  transition: all .15s;
+}
+.suggestion-chip:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+
+/* Message bubbles */
+.msg-group { display: flex; flex-direction: column; gap: 2px; }
+
+.msg-row {
+  display: flex; gap: 10px; max-width: 100%;
+}
+.msg-row.user { flex-direction: row-reverse; }
+.msg-row.user .msg-bubble {
+  background: var(--user-bubble); color: #fff;
+  border-radius: 18px 4px 18px 18px;
+}
+.msg-row.assistant .msg-bubble {
+  background: var(--ai-bubble); color: var(--text);
+  border-radius: 4px 18px 18px 18px;
+  border: 1px solid var(--border);
+}
+
+.msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0; margin-top: 2px;
+}
+.msg-row.user .msg-avatar { background: #dbeafe; }
+.msg-row.assistant .msg-avatar { background: #f0fdf4; }
+
+.msg-bubble {
+  max-width: calc(100% - 50px); padding: 10px 14px;
+  font-size: 14px; line-height: 1.65;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06);
+  word-break: break-word;
+}
+
+/* Markdown inside bubble */
+.msg-bubble h1, .msg-bubble h2, .msg-bubble h3 {
+  margin: 12px 0 6px; font-size: 15px;
+}
+.msg-bubble h1 { font-size: 17px; }
+.msg-bubble p { margin: 4px 0; }
+.msg-bubble ul, .msg-bubble ol { padding-left: 20px; margin: 6px 0; }
+.msg-bubble li { margin: 3px 0; }
+.msg-bubble pre {
+  background: #1e1e2e; color: #cdd6f4;
+  border-radius: 8px; padding: 12px; margin: 8px 0;
+  overflow-x: auto; font-size: 12.5px; line-height: 1.5;
+}
+.msg-bubble code:not(pre code) {
+  background: rgba(0,0,0,.07); border-radius: 4px;
+  padding: 1px 5px; font-size: 12.5px;
+}
+.msg-row.user .msg-bubble code:not(pre code) { background: rgba(255,255,255,.2); }
+.msg-bubble blockquote {
+  border-left: 3px solid #93c5fd; padding-left: 10px;
+  margin: 6px 0; color: #4b5563; font-style: italic;
+}
+.msg-bubble table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+.msg-bubble th, .msg-bubble td { border: 1px solid var(--border); padding: 6px 10px; }
+.msg-bubble th { background: #f9fafb; font-weight: 600; }
+.msg-bubble strong { font-weight: 700; }
+
+.msg-meta {
+  font-size: 11px; color: var(--text-muted);
+  padding: 0 14px 2px;
+  display: flex; gap: 8px; align-items: center;
+}
+.msg-row.user .msg-meta { flex-direction: row-reverse; }
+.msg-meta .model-tag {
+  background: #f0fdf4; color: #16a34a;
+  border: 1px solid #bbf7d0; border-radius: 4px;
+  padding: 1px 5px; font-size: 10px;
+}
+
+/* ── 分享工具栏 ─────────────────────────────────────────── */
+.share-toolbar {
+  display: flex; gap: 6px; align-items: center;
+  padding: 4px 14px 6px;
+}
+.share-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted);
+  font-size: 11px; cursor: pointer; transition: all .15s;
+  white-space: nowrap; user-select: none;
+}
+.share-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #2563eb; }
+.share-btn:active { transform: scale(.97); }
+.share-btn svg { flex-shrink: 0; }
+
+/* Typing indicator */
+.typing-indicator { display: flex; gap: 5px; padding: 6px 2px; }
+.typing-dot {
+  width: 7px; height: 7px; background: #9ca3af; border-radius: 50%;
+  animation: bounce 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: .2s; }
+.typing-dot:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: .6; }
+  40% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Input area */
+.input-area {
+  flex-shrink: 0; background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 14px 20px 18px;
+}
+.input-box-wrap {
+  max-width: 780px; margin: 0 auto;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 14px; display: flex; flex-direction: column;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: border-color .15s;
+}
+.input-box-wrap:focus-within { border-color: var(--primary); }
+
+.input-textarea {
+  width: 100%; border: none; outline: none; resize: none;
+  padding: 12px 16px 4px; font-size: 14px; line-height: 1.6;
+  font-family: inherit; background: transparent; color: var(--text);
+  min-height: 52px; max-height: 180px; overflow-y: auto;
+}
+.input-textarea::placeholder { color: #9ca3af; }
+
+.input-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px 8px 14px;
+}
+.input-hint { font-size: 11px; color: #9ca3af; }
+.input-hint kbd {
+  background: #f3f4f6; border: 1px solid #d1d5db;
+  border-radius: 3px; padding: 1px 4px; font-size: 10px;
+}
+.send-btn {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--primary); border: none; color: #fff;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; transition: all .15s; flex-shrink: 0;
+}
+.send-btn:hover:not(:disabled) { background: var(--primary-hover); transform: scale(1.05); }
+.send-btn:disabled { background: #93c5fd; cursor: not-allowed; transform: none; }
+
+/* Date range bar */
+.date-range-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid #f0f2f5;
+  background: #f8f9fb;
+  border-radius: 14px 14px 0 0;
+  flex-wrap: wrap;
+}
+.date-range-label { font-size: 12px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.date-range-fields { display: flex; align-items: center; gap: 6px; flex: 1; }
+.date-range-sep { color: var(--text-muted); font-size: 12px; }
+.date-input {
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 8px; font-size: 12px; color: var(--text);
+  background: var(--surface); outline: none; cursor: pointer;
+  font-family: inherit;
+}
+.date-input:focus { border-color: var(--primary); }
+.date-range-clear {
+  background: none; border: none; color: #9ca3af;
+  cursor: pointer; font-size: 13px; padding: 2px 4px;
+  border-radius: 4px; line-height: 1;
+}
+.date-range-clear:hover { color: #ef4444; background: #fff5f5; }
+.date-toggle-btn {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 9px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text-muted); font-size: 11px;
+  cursor: pointer; transition: all .15s; font-family: inherit;
+}
+.date-toggle-btn:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+.date-toggle-btn.active { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+
+/* Rename modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 12px; padding: 24px;
+  width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,.16);
+}
+.modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+.modal input {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+  border-radius: 8px; font-size: 14px; outline: none; font-family: inherit;
+}
+.modal input:focus { border-color: var(--primary); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.btn-cancel {
+  padding: 7px 16px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); cursor: pointer; font-size: 13px; color: var(--text-muted);
+}
+.btn-confirm {
+  padding: 7px 16px; border: none; border-radius: 8px;
+  background: var(--primary); color: #fff; cursor: pointer; font-size: 13px;
+}
+.btn-confirm:hover { background: var(--primary-hover); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1a1c24; color: #fff; padding: 9px 18px; border-radius: 20px;
+  font-size: 13px; display: none; z-index: 200; box-shadow: 0 4px 16px rgba(0,0,0,.3);
+}
+
+/* Scrollbar auto-scroll hint */
+.scroll-bottom-btn {
+  position: absolute; bottom: 90px; right: 30px;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--primary); color: #fff; border: none; cursor: pointer;
+  display: none; align-items: center; justify-content: center; font-size: 16px;
+  box-shadow: 0 2px 8px rgba(37,99,235,.4);
+  z-index: 10;
+}
+.scroll-bottom-btn.show { display: flex; }
+
+/* ── Embed mode（iframe 嵌入时隐藏自身侧边栏）── */
+body.embed-mode .sidebar { display: none !important; }
+body.embed-mode .app { height: 100vh; }
+
+/* ── 执行流程 气泡内按钮 ── */
+.flow-msg-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border: 1px solid #e0e7ff;
+  border-radius: 20px; background: transparent;
+  color: #6366f1; font-size: 11.5px; cursor: pointer;
+  white-space: nowrap; transition: all .15s;
+  font-family: inherit;
+}
+.flow-msg-btn:hover { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; }
+.flow-msg-btn .flow-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #6366f1; flex-shrink: 0;
+  animation: flowPulse 1.4s infinite;
+}
+.flow-msg-btn.done .flow-dot { animation: none; background: #22c55e; }
+.flow-msg-btn.done { color: #16a34a; border-color: #bbf7d0; }
+.flow-msg-btn.done:hover { background: #f0fdf4; border-color: #86efac; }
+@keyframes flowPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .4; transform: scale(.7); }
+}
+
+/* ── 执行流程 右侧滑窗 ── */
+.flow-drawer-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.3);
+  z-index: 300; display: none;
+}
+.flow-drawer-overlay.show { display: block; }
+
+.flow-drawer {
+  position: fixed; top: 0; right: -480px; bottom: 0;
+  width: 460px; max-width: 92vw;
+  background: #fff; box-shadow: -4px 0 24px rgba(0,0,0,.12);
+  z-index: 301; display: flex; flex-direction: column;
+  transition: right .25s cubic-bezier(.4,0,.2,1);
+}
+.flow-drawer.open { right: 0; }
+
+.flow-drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+.flow-drawer-title {
+  font-size: 15px; font-weight: 600; color: #111827;
+  display: flex; align-items: center; gap: 8px;
+}
+.flow-drawer-close {
+  width: 28px; height: 28px; border: none; background: #f3f4f6;
+  border-radius: 6px; cursor: pointer; font-size: 16px; color: #6b7280;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .12s;
+}
+.flow-drawer-close:hover { background: #e5e7eb; color: #111827; }
+
+.flow-drawer-body {
+  flex: 1; overflow-y: auto; padding: 16px 20px;
+}
+.flow-drawer-body::-webkit-scrollbar { width: 5px; }
+.flow-drawer-body::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+/* ── 流程时间线 ── */
+.flow-timeline { display: flex; flex-direction: column; gap: 0; }
+
+.flow-step {
+  display: flex; gap: 12px; position: relative;
+}
+.flow-step:not(:last-child)::before {
+  content: ''; position: absolute;
+  left: 15px; top: 28px; bottom: -4px;
+  width: 2px; background: #e5e7eb;
+}
+.flow-step-icon {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; margin-top: 2px;
+}
+.flow-step-icon.thinking { background: #fef3c7; }
+.flow-step-icon.tool_call { background: #dbeafe; }
+.flow-step-icon.tool_result { background: #d1fae5; }
+.flow-step-icon.done { background: #ede9fe; }
+.flow-step-icon.error { background: #fee2e2; }
+.flow-step-icon.user { background: #e0f2fe; }
+.flow-step-icon.info { background: #f3f4f6; }
+
+.flow-step-content {
+  flex: 1; min-width: 0;
+  padding: 6px 0 16px;
+}
+.flow-step-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+}
+.flow-step-label {
+  font-size: 13px; font-weight: 600; color: #374151;
+}
+.flow-step-time {
+  font-size: 11px; color: #9ca3af; margin-left: auto;
+}
+.flow-step-body {
+  font-size: 12.5px; color: #4b5563; line-height: 1.6;
+  background: #f9fafb; border: 1px solid #f3f4f6;
+  border-radius: 6px; padding: 7px 10px;
+  word-break: break-word; white-space: pre-wrap;
+  max-height: 200px; overflow-y: auto;
+}
+.flow-step-body::-webkit-scrollbar { width: 4px; }
+.flow-step-body::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+.flow-step-body.code {
+  font-family: 'Consolas', 'Monaco', monospace; font-size: 12px;
+  background: #1e1e2e; color: #cdd6f4; border-color: #2d2f3f;
+}
+
+.flow-empty {
+  text-align: center; color: #9ca3af; font-size: 13px; padding: 40px 20px;
+}
+
+.flow-summary {
+  background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: #15803d;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ───── 品种候选表格组件 ─────────────────────────────────── */
+.gc-panel { margin: 12px 0; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+.gc-panel table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gc-panel thead th {
+  background: #f1f5f9; padding: 8px 10px; text-align: left;
+  font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap;
+}
+.gc-panel tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .12s; cursor: pointer; }
+.gc-panel tbody tr:last-child { border-bottom: none; }
+.gc-panel tbody tr:hover { background: #f8fafc; }
+.gc-panel tbody tr.gc-selected { background: #eff6ff; }
+.gc-panel tbody td { padding: 8px 10px; color: #334155; vertical-align: middle; }
+.gc-panel td.gc-radio-cell { width: 36px; text-align: center; }
+.gc-panel td.gc-price { font-weight: 600; color: #6366f1; white-space: nowrap; }
+.gc-qty-row {
+  display: none; padding: 10px 14px; border-top: 1px solid #e2e8f0;
+  align-items: center; gap: 10px; flex-wrap: wrap; background: #f8fafc;
+}
+.gc-qty-row.show { display: flex; }
+.gc-qty-row label { font-size: 12.5px; color: #475569; white-space: nowrap; }
+.gc-qty-row input {
+  width: 90px; padding: 5px 9px; border: 1.5px solid #e2e8f0; border-radius: 7px;
+  font-size: 13px; outline: none; color: #1e293b;
+}
+.gc-qty-row input:focus { border-color: #6366f1; }
+.gc-qty-row button {
+  padding: 6px 18px; background: #6366f1; color: #fff; border: none;
+  border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.gc-qty-row button:hover { background: #4f46e5; }
+.gc-change-btn {
+  display: inline-block; margin: 4px 14px 10px; padding: 4px 12px;
+  border: 1px solid #e2e8f0; border-radius: 6px; background: #fff;
+  font-size: 12px; color: #64748b; cursor: pointer;
+}
+.gc-change-btn:hover { background: #f1f5f9; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Sidebar ─────────────────────────────────────── -->
+  <aside class="sidebar">
+    <!-- 品牌 + 新建对话 -->
+    <div class="sidebar-brand">
+      <div class="logo">
+        <div class="logo-icon">💊</div>
+        <div class="logo-text">
+          <span class="logo-title">医药供应链 AI</span>
+          <span class="logo-sub">智能助手平台</span>
+        </div>
+      </div>
+      <button class="new-chat-btn" onclick="newChat()">
+        <span class="plus">+</span> 新建对话
+      </button>
+    </div>
+
+    <!-- 搜索 -->
+    <div class="sidebar-search">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="sessionSearch" type="text"
+          placeholder="搜索对话..." oninput="filterSessions(this.value)">
+      </div>
+    </div>
+
+    <!-- 会话列表（带分组） -->
+    <div class="session-list-wrap">
+      <div class="session-list" id="sessionList">
+        <!-- 动态渲染 -->
+      </div>
+    </div>
+
+    <!-- 用户信息 -->
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userInfo">admin</div>
+          <div class="user-role" id="userRoleLabel">普通用户</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="退出登录">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ─────────────────────────────────────────── -->
+  <main class="main" style="position:relative">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-title">
+        <span id="chatTitle" onclick="renameCurrentSession()">新对话</span>
+      </div>
+
+      <div class="model-selector-wrap">
+        <select class="model-selector" id="modelSelector" onchange="onModelChange(this.value)">
+          <option value="auto">🤖 自动路由</option>
+        </select>
+        <span class="selector-arrow">▾</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="topbar-btn" onclick="toggleVarsPanel()" title="配置提示词变量" id="varsPanelBtn">
+          🔧 变量
+        </button>
+        <button class="topbar-btn" onclick="clearCurrentMessages()" title="清空当前对话">
+          🗑 清空
+        </button>
+
+      </div>
+    </div>
+
+    <!-- 提示词变量面板 -->
+    <div id="varsPanel" style="display:none;position:absolute;top:var(--topbar-h);right:0;z-index:50;
+      background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;
+      box-shadow:0 8px 24px rgba(0,0,0,.12);width:340px;padding:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <span style="font-size:14px;font-weight:600;color:#1e293b;">🔧 提示词变量</span>
+        <button onclick="toggleVarsPanel()" style="background:none;border:none;cursor:pointer;font-size:16px;color:#94a3b8;">×</button>
+      </div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:10px;line-height:1.5;">
+        配置后，每次发送消息时自动注入到 Agent 的提示词模板变量中（如 {company_name}）。
+      </div>
+      <div id="varsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+      <button onclick="addVarRow()" style="width:100%;padding:6px;border:1.5px dashed #e2e8f0;border-radius:7px;
+        background:none;font-size:12.5px;color:#64748b;cursor:pointer;transition:all .15s;"
+        onmouseover="this.style.borderColor='#93c5fd';this.style.color='#2563eb'"
+        onmouseout="this.style.borderColor='#e2e8f0';this.style.color='#64748b'">
+        + 添加变量
+      </button>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:11.5px;color:#94a3b8;">
+        常用变量：<span onclick="quickAddVar('company_name','')" style="cursor:pointer;color:#2563eb">company_name</span>、
+        <span onclick="quickAddVar('user_name','')" style="cursor:pointer;color:#2563eb">user_name</span>、
+        <span onclick="quickAddVar('department','')" style="cursor:pointer;color:#2563eb">department</span>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-wrap" id="messagesWrap">
+      <div class="messages-inner" id="messagesInner">
+        <!-- Welcome screen -->
+        <div class="welcome" id="welcomeScreen">
+          <div class="welcome-icon">🏥</div>
+          <h2>医药供应链智能助手</h2>
+          <p>我可以帮您处理采购决策、库存预警、物流跟踪、合规审查、风险管控等医药供应链全链路业务</p>
+          <div class="suggestions">
+            <div class="suggestion-chip" onclick="quickAsk('当前库存中有哪些药品即将过期？')">📦 查询即将过期药品</div>
+            <div class="suggestion-chip" onclick="quickAsk('帮我分析近期采购价格异常情况')">💰 分析价格异常</div>
+            <div class="suggestion-chip" onclick="quickAsk('盘点上季度对账差异，列出差异金额超过1000元的记录')">📊 对账差异分析</div>
+            <div class="suggestion-chip" onclick="quickAsk('冷链药品运输的GSP合规要求有哪些？')">📋 GSP合规查询</div>
+            <div class="suggestion-chip" onclick="quickAsk('评估华东区主要供应商的供货风险')">⚠️ 供应商风险评估</div>
+            <div class="suggestion-chip" onclick="quickAsk('生成本月库存报告摘要')">📝 生成库存报告</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll to bottom -->
+    <button class="scroll-bottom-btn" id="scrollBtn" onclick="scrollToBottom()">↓</button>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-box-wrap">
+        <!-- 时间范围选择器（可折叠） -->
+        <div class="date-range-bar" id="dateRangeBar" style="display:none;">
+          <span class="date-range-label">📅 时间范围</span>
+          <div class="date-range-fields">
+            <input type="date" id="dateStart" class="date-input" title="开始日期">
+            <span class="date-range-sep">—</span>
+            <input type="date" id="dateEnd" class="date-input" title="结束日期">
+          </div>
+          <button class="date-range-clear" onclick="clearDateRange()" title="清除时间范围">✕</button>
+        </div>
+        <textarea class="input-textarea" id="inputTextarea"
+          placeholder="输入问题，Enter 发送，Shift+Enter 换行..."
+          rows="1"
+          onkeydown="handleKeyDown(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <div class="input-actions">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="date-toggle-btn" id="dateToggleBtn" onclick="toggleDateRange()" title="设置时间范围">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              时间范围
+            </button>
+            <span class="input-hint"><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+          </div>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="发送 (Enter)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── 执行流程 右侧滑窗 ─────────────────────────── -->
+<div class="flow-drawer-overlay" id="flowDrawerOverlay" onclick="closeFlowDrawer()"></div>
+<div class="flow-drawer" id="flowDrawer">
+  <div class="flow-drawer-header">
+    <div class="flow-drawer-title">⚡ 执行流程详情</div>
+    <button class="flow-drawer-close" onclick="closeFlowDrawer()">✕</button>
+  </div>
+  <div class="flow-drawer-body" id="flowDrawerBody">
+    <div class="flow-empty">暂无流程数据</div>
+  </div>
+</div>
+<div class="modal-overlay" id="renameModal">
+  <div class="modal">
+    <h3>重命名对话</h3>
+    <input type="text" id="renameInput" placeholder="输入对话名称" maxlength="50">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRenameModal()">取消</button>
+      <button class="btn-confirm" onclick="confirmRename()">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ───── SSO 单点登录：检测 URL ticket 参数，自动兑换 JWT token ──── */
+// 用 Promise 协调：init() 等待 SSO 完成后再执行
+let _ssoReady;
+const _ssoReadyPromise = new Promise(resolve => { _ssoReady = resolve; });
+
+(async function _ssoAutoLogin() {
+  const params = new URLSearchParams(window.location.search);
+  const ticket = params.get('ticket');
+  if (!ticket) { _ssoReady(); return; }  // 无 ticket，直接放行
+
+  // 清除 ticket 参数，避免刷新重复兑换
+  params.delete('ticket');
+  const newSearch = params.toString();
+  const newUrl = window.location.pathname + (newSearch ? '?' + newSearch : '');
+  history.replaceState(null, '', newUrl);
+
+  try {
+    const res = await fetch('/auth/sso/exchange?ticket=' + encodeURIComponent(ticket));
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      document.body.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;">
+        <div style="text-align:center;color:#dc2626;">
+          <div style="font-size:48px;margin-bottom:16px;">⚠️</div>
+          <div style="font-size:18px;font-weight:600;">单点登录失败</div>
+          <div style="font-size:14px;color:#6b7280;margin-top:8px;">${err.detail || '票据无效或已过期，请重新从外部系统发起跳转'}</div>
+          <a href="/static/login.html" style="display:inline-block;margin-top:20px;padding:8px 20px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-size:14px;">前往登录页</a>
+        </div>
+      </div>`;
+      return;  // 不调用 _ssoReady，阻止后续 init
+    }
+    const data = await res.json();
+    // 存入 sessionStorage（与正常登录保持一致）
+    sessionStorage.setItem('ai_token', data.access_token);
+    sessionStorage.setItem('ai_role', data.role || '');
+    sessionStorage.setItem('ai_username', data.username || '');
+    if (data.default_agent) {
+      localStorage.setItem('ai_default_agent', data.default_agent);
+      localStorage.setItem('ai_default_agent_name', data.default_agent_name || data.default_agent);
+    }
+  } catch(e) {
+    console.error('[SSO] ticket 兑换异常:', e);
+  }
+  _ssoReady();
+})();
+/* ───── Token / Auth ─────────────────────────────────────── */
+// 优先从父窗口（index.html）获取 token，否则从 sessionStorage，再兼容 localStorage
+function _getToken() {
+  try { if (window.parent && window.parent._AI_TOKEN) return window.parent._AI_TOKEN; } catch(e) {}
+  let t = sessionStorage.getItem('ai_token');
+  if (t) return t;
+  // 兼容旧版 localStorage，迁移到 sessionStorage
+  t = localStorage.getItem('ai_token');
+  if (t) {
+    sessionStorage.setItem('ai_token', t);
+    sessionStorage.setItem('ai_role', localStorage.getItem('ai_role') || '');
+    sessionStorage.setItem('ai_username', localStorage.getItem('ai_username') || '');
+    localStorage.removeItem('ai_token');
+  }
+  return t || '';
+}
+let _token = _getToken();
+
+async function ensureToken() {
+  _token = _getToken();
+  if (_token) return _token;
+  // 未登录则跳转登录页
+  try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+  return '';
+}
+
+async function apiFetch(url, opts = {}) {
+  const token = await ensureToken();
+  opts.headers = { ...opts.headers, ...(token ? {Authorization: 'Bearer ' + token} : {}) };
+  let res = await fetch(url, opts);
+  if (res.status === 401) {
+    sessionStorage.clear();
+    localStorage.clear();
+    try { window.top.postMessage({ type: 'unauthorized' }, '*'); } catch(e) {}
+    try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+  }
+  return res;
+}
+
+/* ───── State ────────────────────────────────────────────── */
+let sessions = [];           // session 元数据列表
+let currentSessionId = null; // 当前会话 ID
+let isStreaming = false;      // 是否正在流式输出
+let currentModel = 'auto';   // 当前选中的模型/智能体
+let _renameTarget = null;     // 重命名目标 session_id
+
+// 读取用户配置的默认 Agent（由 index.html 在登录后写入）
+(function applyDefaultAgent() {
+  try {
+    let da = localStorage.getItem('ai_default_agent') || '';
+    if (da) {
+      if (!da.startsWith('agent:')) da = 'agent:' + da;
+      currentModel = da;
+    }
+  } catch(e) {}
+})();
+
+// ── 执行流程 ──
+let _flowSteps = [];          // 当前轮次的流程步骤列表
+let _flowStartTime = null;    // 开始时间戳
+let _flowSnapshots = new Map(); // key(msgIndex) -> {steps, startTime}
+let _currentFlowKey = null;   // 当前轮 key
+let _msgCounter = 0;          // 消息计数（用作 snapshot key）
+
+/* ───── marked.js 配置 ───────────────────────────────────── */
+marked.setOptions({
+  highlight: (code, lang) => {
+    if (typeof hljs === 'undefined') return code;
+    const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+    return hljs.highlight(code, { language }).value;
+  },
+  breaks: true,
+});
+
+/* ───── 初始化 ───────────────────────────────────────────── */
+async function init() {
+  // 嵌入模式：隐藏自身侧边栏，铺满整个 iframe
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.body.classList.add('embed-mode');
+  }
+
+  // 初始化用户信息显示
+  _initUserInfo();
+
+  await loadModels();
+  await loadSessions();
+
+  // 嵌入模式：通知父窗口 chat 已就绪（附带会话列表）
+  // 父窗口会根据当前选中会话 ID 回传 switchSession，避免 postMessage 时序问题
+  const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
+  if (isEmbed) {
+    try {
+      console.log('[CHAT] 发送 chatReady, sessions=', sessions.length);
+      window.parent.postMessage({
+        type: 'chatReady',
+        sessions: sessions.map(s => s.id),
+      }, '*');
+    } catch(e) {}
+    // 嵌入时不自动加载第一个会话，等父窗口指示
+  } else {
+    // 独立打开时默认打开最新会话
+    if (sessions.length > 0) {
+      await switchSession(sessions[0].id);
+    }
+  }
+
+  // 监听滚动
+  const wrap = document.getElementById('messagesWrap');
+  wrap.addEventListener('scroll', () => {
+    const btn = document.getElementById('scrollBtn');
+    const fromBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight;
+    btn.classList.toggle('show', fromBottom > 120);
+  });
+}
+
+/* ───── 模型列表 ─────────────────────────────────────────── */
+async function loadModels() {
+  try {
+    const res = await apiFetch('/chat/models');
+    const data = await res.json();
+    const sel = document.getElementById('modelSelector');
+    sel.innerHTML = '';
+
+    let lastGroup = '';
+    for (const m of data.models) {
+      if (m.group !== lastGroup) {
+        const og = document.createElement('optgroup');
+        og.label = m.group;
+        sel.appendChild(og);
+        lastGroup = m.group;
+      }
+      const opt = document.createElement('option');
+      opt.value = m.value;
+      opt.textContent = m.label;
+      if (m.available === false) opt.disabled = true;
+      sel.lastChild.appendChild(opt);
+    }
+    sel.value = currentModel;
+    // 如果默认 Agent 不在选项里（还未订阅等），退回 auto
+    if (!sel.value) { currentModel = 'auto'; sel.value = 'auto'; }
+
+    // 用户有绑定 Agent 时：锁定选择器，不允许手动切换
+    _applyAgentLock(data.models);
+  } catch(e) { console.warn('加载模型列表失败', e); }
+}
+
+/**
+ * 若用户绑定了默认 Agent，隐藏下拉箭头并禁用 selector，
+ * 同时将显示文字替换为固定的 Agent 名称标签。
+ */
+function _applyAgentLock(models) {
+  const da = localStorage.getItem('ai_default_agent') || '';
+  if (!da) return;
+
+  // 优先使用缓存的中文名称；其次在 models 列表中匹配；最后回退到 key 本身
+  const cachedName = localStorage.getItem('ai_default_agent_name') || '';
+  const agentVal = da.startsWith('agent:') ? da : `agent:${da}`;
+  const found = (models || []).find(m => m.value === agentVal);
+  // label 去掉 emoji 前缀（如 "🧠 采购Agent" → "采购Agent"）
+  const rawLabel = found ? found.label.replace(/^[^\w\u4e00-\u9fa5]+/, '').trim() : '';
+  const agentLabel = cachedName || rawLabel || da;
+
+  const sel = document.getElementById('modelSelector');
+  const wrap = sel ? sel.closest('.model-selector-wrap') : null;
+  if (!sel || !wrap) return;
+
+  // 确保 currentModel 锁定为该 Agent
+  currentModel = agentVal;
+  sel.value = agentVal;
+
+  // 隐藏原始 select + 箭头，替换为只读标签
+  sel.style.display = 'none';
+  const arrow = wrap.querySelector('.selector-arrow');
+  if (arrow) arrow.style.display = 'none';
+
+  // 避免重复插入；若已存在则更新文字（名称可能首次为 key，后续更新为中文名）
+  let badge = wrap.querySelector('#agentLockBadge');
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.id = 'agentLockBadge';
+    badge.style.cssText = [
+      'display:inline-flex', 'align-items:center', 'gap:5px',
+      'padding:5px 12px', 'border-radius:8px',
+      'background:var(--surface)', 'border:1px solid var(--border)',
+      'font-size:12px', 'color:var(--text)', 'font-weight:500',
+      'white-space:nowrap', 'cursor:default', 'user-select:none',
+    ].join(';');
+    wrap.appendChild(badge);
+  }
+  badge.title = `专属 Agent：${agentLabel}，无法切换`;
+  badge.innerHTML = `🤖 <span>${agentLabel}</span> <span style="font-size:10px;color:var(--text-muted);margin-left:2px;">🔒</span>`;
+}
+
+function onModelChange(val) {
+  // 锁定状态下禁止切换
+  const da = localStorage.getItem('ai_default_agent') || '';
+  if (da) return;
+
+  currentModel = val;
+  if (currentSessionId && sessions.length) {
+    const s = sessions.find(s => s.id === currentSessionId);
+    if (s) s.model = val;
+  }
+}
+
+/* ───── 会话管理 ─────────────────────────────────────────── */
+async function loadSessions() {
+  try {
+    const res = await apiFetch('/chat/sessions');
+    const data = await res.json();
+    sessions = data.sessions || [];
+    renderSessionList();
+  } catch(e) {}
+}
+
+function renderSessionList(filterText) {
+  const el = document.getElementById('sessionList');
+  const keyword = (filterText || '').trim().toLowerCase();
+
+  let list = sessions;
+  if (keyword) {
+    list = sessions.filter(s => s.title.toLowerCase().includes(keyword));
+  }
+
+  if (!list.length) {
+    el.innerHTML = keyword
+      ? `<div class="session-empty"><span class="empty-icon">🔍</span>没有找到"${escHtml(keyword)}"相关对话</div>`
+      : `<div class="session-empty"><span class="empty-icon">💬</span>暂无历史对话<br>点击上方"新建对话"开始</div>`;
+    return;
+  }
+
+  // 分组：今天 / 昨天 / 更早
+  const now = new Date();
+  const todayStr = now.toDateString();
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  const yesterdayStr = yesterday.toDateString();
+
+  const groups = { today: [], yesterday: [], earlier: [] };
+  list.forEach(s => {
+    const d = s.updated_at ? new Date(s.updated_at) : null;
+    if (!d || isNaN(d)) { groups.earlier.push(s); return; }
+    const ds = d.toDateString();
+    if (ds === todayStr) groups.today.push(s);
+    else if (ds === yesterdayStr) groups.yesterday.push(s);
+    else groups.earlier.push(s);
+  });
+
+  const renderGroup = (label, items) => {
+    if (!items.length) return '';
+    return `<div class="session-group-label">${label}</div>` +
+      items.map(s => `
+        <div class="session-item ${s.id === currentSessionId ? 'active' : ''}"
+             onclick="switchSession('${s.id}')" id="si-${s.id}">
+          <span class="s-icon">💬</span>
+          <span class="s-title" title="${escAttr(s.title)}">${escHtml(s.title)}</span>
+          <span class="s-actions">
+            <button class="s-action-btn" title="重命名" onclick="event.stopPropagation();openRenameModal('${s.id}','${escAttr(s.title)}')">✎</button>
+            <button class="s-action-btn danger" title="删除" onclick="event.stopPropagation();deleteSession('${s.id}')">✕</button>
+          </span>
+        </div>`).join('');
+  };
+
+  el.innerHTML = renderGroup('今天', groups.today)
+    + renderGroup('昨天', groups.yesterday)
+    + renderGroup('更早', groups.earlier);
+}
+
+// 搜索过滤
+function filterSessions(val) {
+  renderSessionList(val);
+}
+
+async function newChat() {
+  const res = await apiFetch('/chat/sessions', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({title:'新对话', model: currentModel}),
+  });
+  const data = await res.json();
+  sessions.unshift(data.session);
+  await switchSession(data.session.id);
+  // 通知父窗口
+  try { window.parent.postMessage({ type: 'sessionCreated', session: data.session }, '*'); } catch(e) {}
+}
+
+async function switchSession(sessionId) {
+  console.log('[CHAT] switchSession 开始:', sessionId);
+  currentSessionId = sessionId;
+  renderSessionList();
+
+  const session = sessions.find(s => s.id === sessionId);
+  document.getElementById('chatTitle').textContent = session?.title || '对话';
+
+  // 同步模型选择器
+  if (session?.model) {
+    currentModel = session.model;
+    document.getElementById('modelSelector').value = currentModel;
+  }
+
+  // 加载历史消息
+  try {
+    const url = `/chat/sessions/${sessionId}/messages`;
+    console.log('[CHAT] 请求消息:', url);
+    const res = await apiFetch(url);
+    console.log('[CHAT] 响应状态:', res.status);
+    const data = await res.json();
+    console.log('[CHAT] 消息数量:', (data.messages || []).length);
+    renderMessages(data.messages || []);
+  } catch(e) {
+    console.error('[CHAT] 加载消息出错:', e);
+    renderMessages([]);
+  }
+}
+
+async function deleteSession(sessionId) {
+  if (!confirm('确认删除该对话？')) return;
+  await apiFetch(`/chat/sessions/${sessionId}`, {method:'DELETE'});
+  sessions = sessions.filter(s => s.id !== sessionId);
+  if (currentSessionId === sessionId) {
+    currentSessionId = null;
+    document.getElementById('messagesInner').innerHTML = buildWelcome();
+    document.getElementById('chatTitle').textContent = '新对话';
+  }
+  renderSessionList();
+  showToast('已删除');
+}
+
+/* ───── 消息渲染 ─────────────────────────────────────────── */
+function renderMessages(messages) {
+  const inner = document.getElementById('messagesInner');
+  // 过滤掉空内容消息
+  const valid = messages.filter(m => m.content && m.content.trim());
+  if (!valid.length) {
+    inner.innerHTML = buildWelcome();
+    return;
+  }
+  inner.innerHTML = '';
+  for (const m of valid) {
+    appendBubble(m.role, m.content, '');
+  }
+  scrollToBottom();
+}
+
+function buildWelcome() {
+  return `<div class="welcome" id="welcomeScreen">
+    <div class="welcome-icon">🏥</div>
+    <h2>医药供应链智能助手</h2>
+    <p>我可以帮您处理采购决策、库存预警、物流跟踪、合规审查、风险管控等医药供应链全链路业务</p>
+    <div class="suggestions">
+      <div class="suggestion-chip" onclick="quickAsk('当前库存中有哪些药品即将过期？')">📦 查询即将过期药品</div>
+      <div class="suggestion-chip" onclick="quickAsk('帮我分析近期采购价格异常情况')">💰 分析价格异常</div>
+      <div class="suggestion-chip" onclick="quickAsk('盘点上季度对账差异，列出差异金额超过1000元的记录')">📊 对账差异分析</div>
+      <div class="suggestion-chip" onclick="quickAsk('冷链药品运输的GSP合规要求有哪些？')">📋 GSP合规查询</div>
+      <div class="suggestion-chip" onclick="quickAsk('评估华东区主要供应商的供货风险')">⚠️ 供应商风险评估</div>
+      <div class="suggestion-chip" onclick="quickAsk('生成本月库存报告摘要')">📝 生成库存报告</div>
+    </div>
+  </div>`;
+}
+
+/* ───── 品种候选表格渲染 ────────────────────────────────────── */
+/**
+ * 解析 ```goods-candidates 代码块，渲染为可单选的品种表格。
+ * 每行格式：序号|品名|厂家|批准文号|规格|单位|参考价格
+ * 选中一行后展示数量/单价输入框，点「确认」后发送 "序号 数量 单价"。
+ */
+function renderGoodsCandidates(container) {
+  container.querySelectorAll('code.language-goods-candidates').forEach(codeEl => {
+    const raw = codeEl.textContent.trim();
+    const pre = codeEl.closest('pre') || codeEl.parentElement;
+
+    const rows = [];
+    raw.split('\n').forEach(line => {
+      const parts = line.split('|');
+      if (parts.length >= 2) {
+        rows.push({
+          seq:      parts[0].trim(),
+          name:     parts[1].trim(),
+          factory:  (parts[2] || '').trim(),
+          apprv:    (parts[3] || '').trim(),
+          specs:    (parts[4] || '').trim(),
+          unit:     (parts[5] || '').trim(),
+          price:    (parts[6] || '').trim(),
+        });
+      }
+    });
+    if (!rows.length) return;
+
+    const pid = 'gc-' + Date.now();
+
+    let html = `<div class="gc-panel" id="${pid}">`;
+    html += `<table>
+      <thead><tr>
+        <th class="gc-radio-cell">选</th>
+        <th>品名</th>
+        <th>厂家</th>
+        <th>批准文号</th>
+        <th>规格</th>
+        <th>单位</th>
+        <th>参考价</th>
+      </tr></thead><tbody>`;
+    rows.forEach(r => {
+      const priceDisp = r.price ? `¥${r.price}` : '—';
+      html += `<tr id="${pid}-row-${r.seq}" onclick="gcSelectRow('${pid}','${r.seq}','${escAttr(r.unit)}','${escAttr(r.price)}')">
+        <td class="gc-radio-cell">
+          <input type="radio" name="${pid}-radio" id="${pid}-rd-${r.seq}" value="${r.seq}"
+            style="accent-color:#6366f1;width:14px;height:14px;" onclick="event.stopPropagation();gcSelectRow('${pid}','${r.seq}','${escAttr(r.unit)}','${escAttr(r.price)}')">
+        </td>
+        <td><b>${escHtml(r.name)}</b></td>
+        <td>${escHtml(r.factory)}</td>
+        <td style="color:#64748b;font-size:12px;">${escHtml(r.apprv)}</td>
+        <td>${escHtml(r.specs)}</td>
+        <td>${escHtml(r.unit)}</td>
+        <td class="gc-price">${escHtml(priceDisp)}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+
+    // 数量/单价输入行（默认隐藏，选中后显示）
+    html += `<div class="gc-qty-row" id="${pid}-qty">
+      <label>数量：</label>
+      <input type="number" id="${pid}-qty-val" placeholder="如 100" min="1" style="width:80px;">
+      <span id="${pid}-unit-label" style="font-size:12.5px;color:#475569;"></span>
+      <label>单价：</label>
+      <input type="number" id="${pid}-price-val" placeholder="如 9.50" min="0" step="0.01" style="width:90px;">
+      <button onclick="gcConfirm('${pid}')">确认添加</button>
+    </div>`;
+
+    html += `<div><span class="gc-change-btn" onclick="gcChangeGoods('${pid}')">🔄 换一个</span></div>`;
+    html += `</div>`;
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html;
+    pre.replaceWith(wrapper);
+  });
+}
+
+function gcSelectRow(pid, seq, unit, price) {
+  // 高亮选中行
+  const panel = document.getElementById(pid);
+  if (!panel) return;
+  panel.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('gc-selected'));
+  const row = document.getElementById(`${pid}-row-${seq}`);
+  if (row) row.classList.add('gc-selected');
+  const rd = document.getElementById(`${pid}-rd-${seq}`);
+  if (rd) rd.checked = true;
+
+  // 回填参考价格
+  const priceInput = document.getElementById(`${pid}-price-val`);
+  if (priceInput && price) priceInput.value = price;
+
+  // 更新单位标签
+  const unitLabel = document.getElementById(`${pid}-unit-label`);
+  if (unitLabel) unitLabel.textContent = unit || '';
+
+  // 显示数量/单价输入行
+  const qtyRow = document.getElementById(`${pid}-qty`);
+  if (qtyRow) { qtyRow.classList.add('show'); }
+
+  // 聚焦数量输入
+  const qtyInput = document.getElementById(`${pid}-qty-val`);
+  if (qtyInput) setTimeout(() => qtyInput.focus(), 50);
+}
+
+function gcConfirm(pid) {
+  const panel = document.getElementById(pid);
+  if (!panel) return;
+  const checked = panel.querySelector('input[type="radio"]:checked');
+  if (!checked) { showToast && showToast('请先选择一个品种'); return; }
+  const seq = checked.value;
+  const qty = document.getElementById(`${pid}-qty-val`).value.trim();
+  const price = document.getElementById(`${pid}-price-val`).value.trim();
+  if (!qty) { showToast && showToast('请填写数量'); return; }
+
+  // 禁用面板防重复
+  panel.querySelectorAll('input,button').forEach(el => el.disabled = true);
+  panel.style.opacity = '0.7';
+
+  // 构造发送文本：seq qty price（price 可省略）
+  const text = price ? `${seq} ${qty} ${price}` : `${seq} ${qty}`;
+  const inp = document.getElementById('inputTextarea');
+  if (inp) inp.value = text;
+  sendMessage();
+}
+
+function gcChangeGoods(pid) {
+  const panel = document.getElementById(pid);
+  if (!panel) return;
+  panel.querySelectorAll('input,button').forEach(el => el.disabled = true);
+  panel.style.opacity = '0.7';
+  const inp = document.getElementById('inputTextarea');
+  if (inp) inp.value = '换一个';
+  sendMessage();
+}
+
+/* ───── 供应商勾选组件渲染 ────────────────────────────────── */
+/**
+ * 解析 ```select-options 代码块，渲染为可勾选的供应商选择面板。
+ * 格式：
+ *   [品种1:品种名称]
+ *     option:1 GS001234 供应商名 ¥10.1 ✅资质有效 合作7年
+ *   [品种2:品种名称]
+ *     option:1 ...
+ */
+function renderSelectOptions(container) {
+  container.querySelectorAll('code.language-select-options').forEach(codeEl => {
+    const raw = codeEl.textContent.trim();
+    const pre = codeEl.closest('pre') || codeEl.parentElement;
+
+    // 解析分组
+    const groups = [];
+    let cur = null;
+    raw.split('\n').forEach(line => {
+      const groupMatch = line.match(/^\[品种(\d+):(.+)\]$/);
+      const optMatch   = line.match(/^\s+option:(\d+)\s+(\S+)\s+(.+?)\s+(¥[\d.]+)\s+(.*)/);
+      if (groupMatch) {
+        cur = { idx: groupMatch[1], name: groupMatch[2].trim(), options: [] };
+        groups.push(cur);
+      } else if (optMatch && cur) {
+        cur.options.push({
+          seq:    optMatch[1],
+          code:   optMatch[2],
+          name:   optMatch[3].trim(),
+          price:  optMatch[4],
+          extra:  optMatch[5].trim(),
+        });
+      }
+    });
+
+    if (!groups.length) return;
+
+    // 构建面板 HTML
+    const panelId = 'sel-panel-' + Date.now();
+    let html = `<div class="sel-options-panel" id="${panelId}" style="margin:12px 0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">`;
+    html += `<div style="background:#f1f5f9;padding:10px 14px;font-size:13px;font-weight:600;color:#475569;">请为每个品种选择供应商（单选）</div>`;
+
+    groups.forEach(g => {
+      html += `<div style="padding:10px 14px;border-top:1px solid #e2e8f0;">`;
+      html += `<div style="font-size:13px;font-weight:600;color:#1e293b;margin-bottom:8px;">品种 ${g.idx}：${escHtml(g.name)}</div>`;
+      g.options.forEach(opt => {
+        const radioId = `${panelId}-g${g.idx}-opt${opt.seq}`;
+        const certColor = opt.extra.includes('⚠️') ? '#f59e0b' : '#22c55e';
+        html += `
+          <label for="${radioId}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:background .15s;"
+            onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+            <input type="radio" id="${radioId}" name="${panelId}-group-${g.idx}" value="${opt.seq}"
+              style="accent-color:#6366f1;width:15px;height:15px;flex-shrink:0;">
+            <span style="font-size:12px;color:#64748b;min-width:70px;">${escHtml(opt.code)}</span>
+            <span style="font-size:13px;color:#1e293b;flex:1;">${escHtml(opt.name)}</span>
+            <span style="font-size:13px;font-weight:600;color:#6366f1;">${escHtml(opt.price)}</span>
+            <span style="font-size:11px;color:${certColor};">${escHtml(opt.extra)}</span>
+          </label>`;
+      });
+      html += `</div>`;
+    });
+
+    html += `<div style="padding:10px 14px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;">
+      <button onclick="submitSupplierSelection('${panelId}',${JSON.stringify(groups.map(g=>g.idx))})"
+        style="background:#6366f1;color:#fff;border:none;border-radius:8px;padding:8px 20px;font-size:13px;cursor:pointer;font-weight:600;">
+        确认选择
+      </button>
+    </div>`;
+    html += `</div>`;
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html;
+    pre.replaceWith(wrapper);
+  });
+}
+
+/**
+ * 收集勾选结果并以"品种序号:供应商序号"格式提交
+ * 例如：[1,2] 各选了1、2 → 发送 "1,2"
+ */
+function submitSupplierSelection(panelId, groupIdxList) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+  const selections = [];
+  let allSelected = true;
+  groupIdxList.forEach(idx => {
+    const checked = panel.querySelector(`input[name="${panelId}-group-${idx}"]:checked`);
+    if (checked) {
+      selections.push(checked.value);
+    } else {
+      allSelected = false;
+    }
+  });
+  if (!allSelected) {
+    showToast('请为每个品种都选择一个供应商');
+    return;
+  }
+  // 禁用面板防止重复提交
+  panel.querySelectorAll('input,button').forEach(el => el.disabled = true);
+  panel.style.opacity = '0.6';
+
+  const text = selections.join(',');
+  // 填入输入框并触发发送
+  const inp = document.getElementById('inputTextarea');
+  if (inp) inp.value = text;
+  sendMessage();
+}
+
+
+function renderECharts(container) {
+  if (typeof echarts === 'undefined') return;
+
+  // 找到所有 echarts 代码块：marked 把 ```echarts 渲染为 <code class="language-echarts">
+  container.querySelectorAll('code.language-echarts').forEach(codeEl => {
+    try {
+      const option = JSON.parse(codeEl.textContent);
+      // 创建图表容器替换代码块 <pre>
+      const pre = codeEl.closest('pre') || codeEl.parentElement;
+      const chartDiv = document.createElement('div');
+      chartDiv.style.cssText = 'width:100%;height:320px;margin:12px 0;border-radius:8px;overflow:hidden;background:#fff;';
+      pre.replaceWith(chartDiv);
+
+      const chart = echarts.init(chartDiv);
+      // 注入默认样式
+      const defaults = {
+        tooltip: { trigger: 'axis' },
+        color: ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6'],
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      };
+      chart.setOption(Object.assign({}, defaults, option));
+
+      // 响应式
+      const ro = new ResizeObserver(() => chart.resize());
+      ro.observe(chartDiv);
+    } catch (e) {
+      console.warn('[ECharts] 渲染失败:', e);
+    }
+  });
+}
+
+function appendBubble(role, content, modelTag) {
+  // 移除欢迎屏
+  const welcome = document.getElementById('welcomeScreen');
+  if (welcome) welcome.remove();
+
+  const inner = document.getElementById('messagesInner');
+  const div = document.createElement('div');
+  div.className = 'msg-row ' + role;
+
+  const avatar = role === 'user' ? '👤' : '🤖';
+  const md = role === 'assistant' ? marked.parse(content) : escHtml(content).replace(/\n/g,'<br>');
+  const metaHtml = modelTag
+    ? `<div class="msg-meta"><span class="model-tag">${escHtml(modelTag)}</span></div>`
+    : '';
+  // assistant 气泡加分享工具栏（hover 显示）
+  const shareHtml = role === 'assistant' ? `
+    <div class="share-toolbar">
+      <button class="share-btn" onclick="exportMsgAsImage(this)" title="保存为图片">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        保存图片
+      </button>
+      <button class="share-btn" onclick="exportMsgAsPdf(this)" title="导出 PDF">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        导出 PDF
+      </button>
+    </div>` : '';
+
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div style="display:flex;flex-direction:column;flex:1;min-width:0">
+      <div class="msg-bubble">${md}</div>
+      ${metaHtml}
+      ${shareHtml}
+    </div>`;
+
+  inner.appendChild(div);
+
+  // 先渲染自定义组件（必须在 hljs 高亮前，否则 textContent 会被 hljs 注入 span 破坏）
+  renderECharts(div);
+  renderGoodsCandidates(div);
+  renderSelectOptions(div);
+
+  // highlight code blocks（跳过已由自定义组件处理的语言，避免干扰）
+  const CUSTOM_LANGS = new Set(['echarts', 'goods-candidates', 'select-options']);
+  if (typeof hljs !== 'undefined') {
+    div.querySelectorAll('pre code').forEach(el => {
+      const lang = [...el.classList].find(c => c.startsWith('language-'));
+      if (lang && CUSTOM_LANGS.has(lang.replace('language-', ''))) return;
+      hljs.highlightElement(el);
+    });
+  }
+
+  scrollToBottom();
+  return div;
+}
+
+function appendTypingIndicator() {
+  const welcome = document.getElementById('welcomeScreen');
+  if (welcome) welcome.remove();
+
+  const inner = document.getElementById('messagesInner');
+  const div = document.createElement('div');
+  div.className = 'msg-row assistant';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div style="display:flex;flex-direction:column;min-width:0;flex:1">
+      <div class="msg-bubble" id="typingBubble" style="min-width:160px;max-width:100%;">
+        <div id="typingStepRow" style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">
+          <div class="typing-indicator" style="flex-shrink:0">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+          <div id="typingStepText" style="font-size:13px;color:#6b7280;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        </div>
+      </div>
+    </div>`;
+  inner.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+/* ───── 发送消息 ─────────────────────────────────────────── */
+async function sendMessage() {
+  const ta = document.getElementById('inputTextarea');
+  const text = ta.value.trim();
+  if (!text || isStreaming) return;
+
+  // 确保有会话
+  if (!currentSessionId) {
+    await newChat();
+  }
+
+  ta.value = '';
+  autoResize(ta);
+
+  // 重置流程数据
+  _flowSteps = [];
+  _flowStartTime = Date.now();
+  _currentFlowKey = ++_msgCounter;
+  _flowSnapshots.set(_currentFlowKey, { steps: _flowSteps, startTime: _flowStartTime, done: false });
+  _addFlowStep('user', '用户输入', text);
+
+  // 渲染用户消息
+  appendBubble('user', text, '');
+
+  // 更新会话标题（第一条消息自动命名）
+  const session = sessions.find(s => s.id === currentSessionId);
+  if (session && session.message_count === 0) {
+    const autoTitle = text.slice(0, 20) + (text.length > 20 ? '...' : '');
+    session.title = autoTitle;
+    document.getElementById('chatTitle').textContent = autoTitle;
+    renderSessionList();
+  }
+
+  isStreaming = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  // 显示 typing
+  const typingEl = appendTypingIndicator();
+
+  let assistantDiv = null;
+  let streamBubbleEl = null;   // 直接持有气泡 DOM 引用，避免 id 重复导致内容写错位置
+  let fullContent = '';
+  let modelUsed = '';
+
+  try {
+    const res = await apiFetch('/chat/stream', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        message: text,
+        session_id: currentSessionId,
+        model: currentModel,
+        agent: currentModel.startsWith('agent:') ? currentModel.replace('agent:','') : null,
+        prompt_variables: readPromptVariables(),
+      }),
+    });
+
+    // SSE 读取
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (!raw) continue;
+        try {
+          const evt = JSON.parse(raw);
+
+          if (evt.type === 'thinking') {
+            const stepEl = document.getElementById('typingStepText');
+            if (stepEl) {
+              const label = evt.agent ? `${evt.agent}` : '思考中';
+              const detail = evt.content ? ` · ${evt.content}` : '';
+              stepEl.textContent = `⚙️ ${label}${detail}`;
+            }
+            _addFlowStep('thinking', evt.agent ? `${evt.agent} 处理中` : '思考中', evt.content || '');
+          }
+
+          if (evt.type === 'tool_call') {
+            const stepEl = document.getElementById('typingStepText');
+            const toolName = evt.tool || evt.name || '';
+            // content 字段作为步骤标题（包含中文描述），input 作为详细内容
+            const stepLabel = toolName || (evt.content || '工具调用');
+            const stepBody = typeof evt.input === 'object'
+              ? JSON.stringify(evt.input, null, 2)
+              : (evt.input || evt.content || '');
+            if (stepEl) stepEl.textContent = `🔧 ${stepLabel}`;
+            _addFlowStep('tool_call', stepLabel, stepBody);
+          }
+
+          if (evt.type === 'tool_result') {
+            const stepEl = document.getElementById('typingStepText');
+            const toolName = evt.tool || evt.name || '';
+            const stepLabel = toolName || (evt.content || '工具返回');
+            const resultBody = evt.output || evt.content || '';
+            if (stepEl) stepEl.textContent = `✅ ${stepLabel}${resultBody ? ' · ' + String(resultBody).slice(0, 60) : ''}`;
+            _addFlowStep('tool_result', stepLabel, resultBody);
+          }
+
+          if (evt.type === 'delta') {
+            // 首次 delta：替换 typing indicator，清除步骤显示
+            if (!assistantDiv) {
+              typingEl.remove();
+              assistantDiv = document.createElement('div');
+              assistantDiv.className = 'msg-row assistant';
+              assistantDiv.innerHTML = `
+                <div class="msg-avatar">🤖</div>
+                <div style="display:flex;flex-direction:column;flex:1;min-width:0">
+                  <div class="msg-bubble"></div>
+                </div>`;
+              document.getElementById('messagesInner').appendChild(assistantDiv);
+              // 直接持有气泡元素引用，不依赖 getElementById 避免 id 重复问题
+              streamBubbleEl = assistantDiv.querySelector('.msg-bubble');
+            }
+            fullContent += evt.content;
+            // 实时 markdown 渲染
+            streamBubbleEl.innerHTML = marked.parse(fullContent);
+            if (typeof hljs !== 'undefined') {
+              const CUSTOM_LANGS = new Set(['echarts', 'goods-candidates', 'select-options']);
+              streamBubbleEl.querySelectorAll('pre code').forEach(el => {
+                const lang = [...el.classList].find(c => c.startsWith('language-'));
+                if (lang && CUSTOM_LANGS.has(lang.replace('language-', ''))) return;
+                hljs.highlightElement(el);
+              });
+            }
+            scrollToBottom();
+          }
+
+          if (evt.type === 'done') {
+            modelUsed = evt.model_used || '';
+            // 流式完成后，最终渲染一次（确保自定义组件在完整内容上渲染）
+            if (streamBubbleEl && fullContent) {
+              streamBubbleEl.innerHTML = marked.parse(fullContent);
+              // 先渲染自定义组件（必须在 hljs 高亮前）
+              if (assistantDiv) renderECharts(assistantDiv);
+              if (assistantDiv) renderGoodsCandidates(assistantDiv);
+              if (assistantDiv) renderSelectOptions(assistantDiv);
+              // 再高亮普通代码块（跳过自定义语言）
+              const CUSTOM_LANGS = new Set(['echarts', 'goods-candidates', 'select-options']);
+              if (typeof hljs !== 'undefined') {
+                streamBubbleEl.querySelectorAll('pre code').forEach(el => {
+                  const lang = [...el.classList].find(c => c.startsWith('language-'));
+                  if (lang && CUSTOM_LANGS.has(lang.replace('language-', ''))) return;
+                  hljs.highlightElement(el);
+                });
+              }
+            }
+            // 更新会话元数据
+            if (evt.session) {
+              const idx = sessions.findIndex(s => s.id === currentSessionId);
+              if (idx >= 0) { sessions[idx] = evt.session; renderSessionList(); }
+              document.getElementById('chatTitle').textContent = evt.session.title;
+              // 通知父窗口更新会话标题
+              try { window.parent.postMessage({ type: 'sessionUpdated', session: evt.session }, '*'); } catch(e) {}
+            }
+            // 加 model tag
+            if (assistantDiv && modelUsed) {
+              const metaDiv = document.createElement('div');
+              metaDiv.className = 'msg-meta';
+              metaDiv.innerHTML = `<span class="model-tag">${escHtml(modelUsed)}</span>`;
+              assistantDiv.querySelector('div[style]').appendChild(metaDiv);
+            }
+            const elapsed = ((Date.now() - _flowStartTime) / 1000).toFixed(1);
+            _addFlowStep('done', '回复完成', `模型: ${modelUsed || '未知'} · 耗时 ${elapsed}s`);
+            // 标记 snapshot 完成并在气泡下方挂载按钮
+            const snap = _flowSnapshots.get(_currentFlowKey);
+            if (snap) snap.done = true;
+            if (assistantDiv) _attachFlowBtn(assistantDiv, _currentFlowKey, elapsed);
+            scrollToBottom();
+          }
+
+          if (evt.type === 'error') {
+            typingEl.remove();
+            const errDiv = appendBubble('assistant', '⚠️ ' + evt.message, '');
+            _addFlowStep('error', '执行出错', evt.message || '');
+            const snap = _flowSnapshots.get(_currentFlowKey);
+            if (snap) snap.done = true;
+            if (errDiv) _attachFlowBtn(errDiv, _currentFlowKey, null, true);
+            scrollToBottom();
+          }
+        } catch(e) {}
+      }
+    }
+
+  } catch(e) {
+    typingEl?.remove();
+    const errDiv2 = appendBubble('assistant', '⚠️ 请求失败: ' + e.message, '');
+    _addFlowStep('error', '请求异常', e.message || '');
+    const snap2 = _flowSnapshots.get(_currentFlowKey);
+    if (snap2) snap2.done = true;
+    if (errDiv2) _attachFlowBtn(errDiv2, _currentFlowKey, null, true);
+  } finally {
+    isStreaming = false;
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('inputTextarea').focus();
+  }
+}
+
+/* ───── 快捷问 ──────────────────────────────────────────── */
+async function quickAsk(text) {
+  if (!currentSessionId) await newChat();
+  document.getElementById('inputTextarea').value = text;
+  await sendMessage();
+}
+
+/* ───── 清空消息 ─────────────────────────────────────────── */
+async function clearCurrentMessages() {
+  if (!currentSessionId) return;
+  if (!confirm('确认清空当前对话的所有消息？')) return;
+  await apiFetch(`/chat/sessions/${currentSessionId}/messages`, {method:'DELETE'});
+  document.getElementById('messagesInner').innerHTML = buildWelcome();
+  showToast('已清空对话');
+}
+
+/* ───── 重命名 ───────────────────────────────────────────── */
+function renameCurrentSession() {
+  if (!currentSessionId) return;
+  const s = sessions.find(s => s.id === currentSessionId);
+  openRenameModal(currentSessionId, s?.title || '');
+}
+
+function openRenameModal(sessionId, currentTitle) {
+  _renameTarget = sessionId;
+  const inp = document.getElementById('renameInput');
+  inp.value = currentTitle;
+  document.getElementById('renameModal').classList.add('show');
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+
+function closeRenameModal() {
+  document.getElementById('renameModal').classList.remove('show');
+  _renameTarget = null;
+}
+
+async function confirmRename() {
+  const title = document.getElementById('renameInput').value.trim();
+  if (!title) return;
+  try {
+    const res = await apiFetch(`/chat/sessions/${_renameTarget}/rename`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({title}),
+    });
+    const data = await res.json();
+    const idx = sessions.findIndex(s => s.id === _renameTarget);
+    if (idx >= 0) sessions[idx] = data.session;
+    renderSessionList();
+    if (_renameTarget === currentSessionId) {
+      document.getElementById('chatTitle').textContent = title;
+    }
+    showToast('已重命名');
+  } catch(e) { showToast('重命名失败'); }
+  closeRenameModal();
+}
+
+// Enter in modal
+document.getElementById('renameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmRename();
+  if (e.key === 'Escape') closeRenameModal();
+});
+
+/* ───── 执行流程 滑窗 ─────────────────────────────────────── */
+const _FLOW_META = {
+  user:        { icon: '💬', label: '用户输入' },
+  thinking:    { icon: '🧠', label: '思考中' },
+  tool_call:   { icon: '🔧', label: '工具调用' },
+  tool_result: { icon: '📋', label: '工具结果' },
+  done:        { icon: '✅', label: '完成' },
+  error:       { icon: '❌', label: '错误' },
+  info:        { icon: 'ℹ️', label: '信息' },
+};
+
+function _addFlowStep(type, label, body) {
+  const ts = new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  _flowSteps.push({ type, label, body, ts });
+  // 若滑窗已打开且显示的是当前轮，则实时追加
+  if (document.getElementById('flowDrawer').classList.contains('open')) {
+    const tl = document.querySelector('#flowDrawerBody .flow-timeline');
+    if (tl) {
+      _renderFlowStepInto(tl, _flowSteps[_flowSteps.length - 1]);
+    }
+  }
+}
+
+function _renderFlowStepInto(container, step) {
+  const meta = _FLOW_META[step.type] || _FLOW_META.info;
+  const isCode = step.type === 'tool_call' || step.type === 'tool_result';
+  const stepEl = document.createElement('div');
+  stepEl.className = 'flow-step';
+  stepEl.innerHTML = `
+    <div class="flow-step-icon ${step.type}">${meta.icon}</div>
+    <div class="flow-step-content">
+      <div class="flow-step-header">
+        <span class="flow-step-label">${escHtml(step.label)}</span>
+        <span class="flow-step-time">${step.ts}</span>
+      </div>
+      ${step.body ? `<div class="flow-step-body ${isCode ? 'code' : ''}">${escHtml(step.body)}</div>` : ''}
+    </div>`;
+  container.appendChild(stepEl);
+  document.getElementById('flowDrawerBody').scrollTop = 99999;
+}
+
+function _attachFlowBtn(msgRowEl, flowKey, elapsed, isError) {
+  const wrapEl = msgRowEl.querySelector('div[style]');
+  if (!wrapEl) return;
+  // 找或建 meta 行
+  let metaDiv = wrapEl.querySelector('.msg-meta');
+  if (!metaDiv) {
+    metaDiv = document.createElement('div');
+    metaDiv.className = 'msg-meta';
+    wrapEl.appendChild(metaDiv);
+  }
+  const btn = document.createElement('button');
+  btn.className = 'flow-msg-btn done';
+  const dotColor = isError ? '#ef4444' : '#22c55e';
+  const label = isError ? '查看错误流程' : (elapsed ? `执行流程 · ${elapsed}s` : '查看执行流程');
+  btn.innerHTML = `<span class="flow-dot" style="background:${dotColor}"></span>${label}`;
+  btn.onclick = () => openFlowDrawer(flowKey);
+  metaDiv.appendChild(btn);
+
+  // 若尚未有分享工具栏，追加分享按钮
+  if (!wrapEl.querySelector('.share-toolbar')) {
+    const shareBar = document.createElement('div');
+    shareBar.className = 'share-toolbar';
+    shareBar.innerHTML = `
+      <button class="share-btn" onclick="exportMsgAsImage(this)" title="保存为图片">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        保存图片
+      </button>
+      <button class="share-btn" onclick="exportMsgAsPdf(this)" title="导出 PDF">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        导出 PDF
+      </button>`;
+    wrapEl.appendChild(shareBar);
+  }
+
+  // 追加按钮后确保视口滚到底部
+  scrollToBottom();
+}
+
+function openFlowDrawer(flowKey) {
+  // 兼容旧调用（无参数时用最新的）
+  const key = (flowKey !== undefined) ? flowKey : _currentFlowKey;
+  const snap = _flowSnapshots.get(key);
+  const steps = snap ? snap.steps : _flowSteps;
+  const startTime = snap ? snap.startTime : _flowStartTime;
+
+  const body = document.getElementById('flowDrawerBody');
+  body.innerHTML = '';
+
+  if (!steps || !steps.length) {
+    body.innerHTML = '<div class="flow-empty">暂无流程数据</div>';
+  } else {
+    const doneStep = steps.find(s => s.type === 'done');
+    const summary = document.createElement('div');
+    summary.className = 'flow-summary';
+    summary.innerHTML = `✅ 共 ${steps.length} 个步骤 · ${doneStep ? doneStep.body : '处理中...'}`;
+    body.appendChild(summary);
+
+    const tl = document.createElement('div');
+    tl.className = 'flow-timeline';
+    body.appendChild(tl);
+    steps.forEach(s => _renderFlowStepInto(tl, s));
+  }
+
+  document.getElementById('flowDrawerOverlay').classList.add('show');
+  document.getElementById('flowDrawer').classList.add('open');
+}
+
+function closeFlowDrawer() {
+  document.getElementById('flowDrawerOverlay').classList.remove('show');
+  document.getElementById('flowDrawer').classList.remove('open');
+}
+
+/* ───── 工具函数 ─────────────────────────────────────────── */
+function handleKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+}
+
+function scrollToBottom() {
+  const wrap = document.getElementById('messagesWrap');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(s) {
+  return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+}
+
+function showPage(p) {}  // 占位
+
+/* ───── 用户信息 & 登出 ──────────────────────────────────── */
+function _initUserInfo() {
+  try {
+    const username = sessionStorage.getItem('ai_username') || localStorage.getItem('ai_username') || 'admin';
+    const role = sessionStorage.getItem('ai_role') || localStorage.getItem('ai_role') || '';
+    // 显示用户名
+    const userInfoEl = document.getElementById('userInfo');
+    if (userInfoEl) userInfoEl.textContent = username;
+    // 头像首字母
+    const avatarEl = document.getElementById('userAvatar');
+    if (avatarEl) avatarEl.textContent = (username[0] || 'U').toUpperCase();
+    // 角色标签
+    const roleMap = {
+      admin: '系统管理员', tenant_admin: '租户管理员',
+      super_admin: '超级管理员', user: '普通用户'
+    };
+    const roleEl = document.getElementById('userRoleLabel');
+    if (roleEl) roleEl.textContent = roleMap[role] || (role || '普通用户');
+  } catch(e) {}
+}
+
+function logout() {
+  sessionStorage.clear();
+  localStorage.removeItem('ai_token');
+  localStorage.removeItem('ai_role');
+  localStorage.removeItem('ai_username');
+  try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+}
+
+/* ───── 导出：保存图片 / PDF ─────────────────────────────── */
+function _getMsgBubbleEl(btn) {
+  // 从按钮向上找到 .msg-row，再找 .msg-bubble
+  const row = btn.closest('.msg-row');
+  return row ? row.querySelector('.msg-bubble') : null;
+}
+
+async function exportMsgAsImage(btn) {
+  const bubble = _getMsgBubbleEl(btn);
+  if (!bubble) return;
+  btn.textContent = '生成中...';
+  try {
+    // 隐藏分享工具栏避免截进图片
+    const toolbar = btn.closest('.share-toolbar');
+    if (toolbar) toolbar.style.visibility = 'hidden';
+
+    const canvas = await html2canvas(bubble, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+
+    if (toolbar) toolbar.style.visibility = '';
+    const link = document.createElement('a');
+    link.download = `AI回复_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 保存图片`;
+  } catch(e) {
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 保存图片`;
+    showToast('图片生成失败: ' + e.message);
+  }
+}
+
+async function exportMsgAsPdf(btn) {
+  const bubble = _getMsgBubbleEl(btn);
+  if (!bubble) return;
+  btn.textContent = '生成中...';
+  try {
+    const toolbar = btn.closest('.share-toolbar');
+    if (toolbar) toolbar.style.visibility = 'hidden';
+
+    const canvas = await html2canvas(bubble, {
+      backgroundColor: '#ffffff',
+      scale: 3,          // 提高清晰度
+      useCORS: true,
+      logging: false,
+      allowTaint: true,
+    });
+
+    if (toolbar) toolbar.style.visibility = '';
+    const { jsPDF } = window.jspdf;
+
+    // 使用 JPEG 减小文件体积同时保持清晰度
+    const imgData = canvas.toDataURL('image/jpeg', 0.98);
+
+    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 10; // 页边距 mm
+
+    const drawW = pageW - margin * 2;
+    // canvas 每毫米对应的像素数
+    const pxPerMm = canvas.width / drawW;
+    // 每页可容纳的像素高度
+    const pageHeightPx = (pageH - margin * 2) * pxPerMm;
+
+    let offsetY = 0; // 当前已处理的 canvas 纵向像素偏移
+    let pageIndex = 0;
+
+    while (offsetY < canvas.height) {
+      if (pageIndex > 0) pdf.addPage();
+
+      // 本页要截取的像素高度
+      const sliceHeightPx = Math.min(pageHeightPx, canvas.height - offsetY);
+
+      // 用离屏 canvas 裁切当前页内容
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sliceHeightPx;
+      const ctx = pageCanvas.getContext('2d');
+      ctx.drawImage(canvas, 0, -offsetY);
+
+      const pageImgData = pageCanvas.toDataURL('image/jpeg', 0.98);
+      const drawH = sliceHeightPx / pxPerMm;
+
+      pdf.addImage(pageImgData, 'JPEG', margin, margin, drawW, drawH);
+
+      offsetY += sliceHeightPx;
+      pageIndex++;
+    }
+
+    pdf.save(`AI回复_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.pdf`);
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> 导出 PDF`;
+  } catch(e) {
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> 导出 PDF`;
+    showToast('PDF 生成失败: ' + e.message);
+  }
+}
+
+/* ───── 提示词变量面板 ─────────────────────────────────────── */
+
+// 打开/关闭变量面板
+function toggleVarsPanel() {
+  const panel = document.getElementById('varsPanel');
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) {
+    // 每次打开时同步渲染现有变量
+    _renderVarsList();
+  }
+}
+
+// 当前变量列表（key-value 对象）
+let _promptVars = JSON.parse(localStorage.getItem('_ai_prompt_vars') || '{}');
+
+// 保存变量到 localStorage
+function _savePromptVars() {
+  localStorage.setItem('_ai_prompt_vars', JSON.stringify(_promptVars));
+}
+
+// 渲染变量列表
+function _renderVarsList() {
+  const container = document.getElementById('varsList');
+  if (!container) return;
+  const entries = Object.entries(_promptVars);
+  if (!entries.length) {
+    container.innerHTML = `<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px 0;">暂无变量，点击下方"添加变量"</div>`;
+    return;
+  }
+  container.innerHTML = entries.map(([k, v]) => `
+    <div style="display:flex;gap:6px;align-items:center;" data-var-key="${escAttr(k)}">
+      <input type="text" value="${escAttr(k)}" placeholder="变量名"
+        style="flex:1;padding:5px 8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:12px;outline:none;"
+        onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'"
+        onchange="_renameVar('${escAttr(k)}', this.value, this.closest('[data-var-key]'))">
+      <input type="text" value="${escAttr(v)}" placeholder="值（如：华东医药股份有限公司）"
+        style="flex:2;padding:5px 8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:12px;outline:none;"
+        onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'"
+        oninput="_updateVar('${escAttr(k)}', this.value)">
+      <button onclick="_deleteVar('${escAttr(k)}')"
+        style="background:none;border:none;cursor:pointer;color:#fca5a5;font-size:15px;padding:2px 5px;border-radius:4px;"
+        onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#fca5a5'">✕</button>
+    </div>`).join('');
+}
+
+// 添加一行空变量
+function addVarRow() {
+  const key = 'var_' + Date.now();
+  _promptVars[key] = '';
+  _savePromptVars();
+  _renderVarsList();
+  // 聚焦到新行的第一个输入框
+  const container = document.getElementById('varsList');
+  if (container) {
+    const inputs = container.querySelectorAll('input[type=text]');
+    if (inputs.length >= 2) {
+      const last = inputs[inputs.length - 2];
+      last.focus(); last.select();
+    }
+  }
+}
+
+// 重命名变量键
+function _renameVar(oldKey, newKey, rowEl) {
+  newKey = newKey.trim();
+  if (!newKey || newKey === oldKey) return;
+  const val = _promptVars[oldKey];
+  delete _promptVars[oldKey];
+  _promptVars[newKey] = val;
+  _savePromptVars();
+  if (rowEl) rowEl.dataset.varKey = newKey;
+}
+
+// 更新变量值
+function _updateVar(key, val) {
+  _promptVars[key] = val;
+  _savePromptVars();
+}
+
+// 删除变量
+function _deleteVar(key) {
+  delete _promptVars[key];
+  _savePromptVars();
+  _renderVarsList();
+}
+
+// 快速添加常用变量（若已存在则聚焦）
+function quickAddVar(key, val) {
+  if (!(key in _promptVars)) {
+    _promptVars[key] = val;
+    _savePromptVars();
+  }
+  // 打开面板并渲染
+  const panel = document.getElementById('varsPanel');
+  panel.style.display = 'block';
+  _renderVarsList();
+  // 聚焦对应的值输入框
+  setTimeout(() => {
+    const container = document.getElementById('varsList');
+    if (!container) return;
+    const row = container.querySelector(`[data-var-key="${CSS.escape(key)}"]`);
+    if (row) {
+      const valInput = row.querySelectorAll('input')[1];
+      if (valInput) { valInput.focus(); valInput.select(); }
+    }
+  }, 50);
+}
+
+// 读取所有有效变量（key 和 value 都不为空）
+function readPromptVariables() {
+  const vars = JSON.parse(localStorage.getItem('_ai_prompt_vars') || '{}');
+  const result = {};
+  for (const [k, v] of Object.entries(vars)) {
+    const cleanKey = k.trim();
+    if (cleanKey && !cleanKey.startsWith('var_')) {
+      result[cleanKey] = v;
+    } else if (cleanKey && v) {
+      // 即使是 var_xxx 的临时键，只要有值也传过去
+      result[cleanKey] = v;
+    }
+  }
+  // 附加时间范围（若已设置）
+  const ds = (document.getElementById('dateStart') || {}).value || '';
+  const de = (document.getElementById('dateEnd') || {}).value || '';
+  if (ds) result['query_start_date'] = ds;
+  if (de) result['query_end_date'] = de;
+  return result;
+}
+
+// ───── 时间范围选择器 ─────────────────────────────────────
+function toggleDateRange() {
+  const bar = document.getElementById('dateRangeBar');
+  const btn = document.getElementById('dateToggleBtn');
+  const visible = bar.style.display !== 'none';
+  bar.style.display = visible ? 'none' : 'flex';
+  btn.classList.toggle('active', !visible);
+}
+
+function clearDateRange() {
+  document.getElementById('dateStart').value = '';
+  document.getElementById('dateEnd').value = '';
+  document.getElementById('dateRangeBar').style.display = 'none';
+  document.getElementById('dateToggleBtn').classList.remove('active');
+}
+
+// ───── 通知父窗口（index.html）切换 Tab ──────────────────
+function navTo(page) {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'navigate', page }, '*');
+      return;
+    }
+  } catch(e) {}
+  // 独立打开时直接跳转
+  const map = { rag: '/static/rag.html', config: '/static/config.html', agent: '/static/agent.html' };
+  if (map[page]) window.location.href = map[page];
+}
+
+/* ───── Start ────────────────────────────────────────────── */
+_ssoReadyPromise.then(() => init());
+
+/* ───── 监听父窗口消息 ────────────────────────────────────── */
+window.addEventListener('message', async (e) => {
+  const d = e.data;
+  if (!d) return;
+
+  if (d.type === 'switchSession') {
+    // 父窗口切换会话
+    const target = d.sessionId;
+    console.log('[CHAT] 收到 switchSession, target=', target, 'currentSessionId=', currentSessionId);
+    const found = sessions.find(s => s.id === target);
+    console.log('[CHAT] sessions总数=', sessions.length, '| found=', !!found);
+    if (found) {
+      await switchSession(target);
+    } else {
+      // 可能是新建的会话，先重新拉列表
+      await loadSessions();
+      if (sessions.find(s => s.id === target)) {
+        await switchSession(target);
+      } else {
+        console.warn('[CHAT] 找不到会话:', target);
+      }
+    }
+    // 切换后如果指定了默认 Agent，自动选中（仅新建会话时父窗口会传 defaultAgent）
+    if (d.defaultAgent) {
+      const agentVal = d.defaultAgent.startsWith('agent:') ? d.defaultAgent : `agent:${d.defaultAgent}`;
+      const sel = document.getElementById('modelSelector');
+      if (sel && sel.querySelector(`option[value="${agentVal}"]`)) {
+        currentModel = agentVal;
+        sel.value = agentVal;
+        console.log('[CHAT] 自动选中默认 Agent:', agentVal);
+      }
+    }
+  } else if (d.type === 'clearChat') {
+    currentSessionId = null;
+    document.getElementById('messagesInner').innerHTML = buildWelcome();
+    document.getElementById('chatTitle').textContent = '新对话';
+  } else if (d.type === 'updateTitle') {
+    const s = sessions.find(s => s.id === currentSessionId);
+    if (s) { s.title = d.title; renderSessionList(); }
+    document.getElementById('chatTitle').textContent = d.title;
+  } else if (d.type === 'applyAgentLock') {
+    // 父窗口（index.html）获取到用户信息后通知 chat iframe 刷新锁定
+    if (d.default_agent) {
+      localStorage.setItem('ai_default_agent', d.default_agent);
+      localStorage.setItem('ai_default_agent_name', d.default_agent_name || d.default_agent);
+      const agentVal = d.default_agent.startsWith('agent:') ? d.default_agent : `agent:${d.default_agent}`;
+      currentModel = agentVal;
+    } else {
+      localStorage.removeItem('ai_default_agent');
+      localStorage.removeItem('ai_default_agent_name');
+    }
+    // 重新应用锁定（需要当前已有 models 列表）
+    const sel = document.getElementById('modelSelector');
+    if (sel) {
+      const models = Array.from(sel.options).map(o => ({ value: o.value, label: o.text }));
+      _applyAgentLock(models);
+    }
+  }
+});
+</script>
+</body>
+</html>

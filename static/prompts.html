@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提示词库管理</title>
+<style>
+  :root {
+    --primary:#2563eb; --success:#10b981; --warning:#f59e0b; --error:#ef4444;
+    --text:#1e293b; --text-sec:#475569; --muted:#94a3b8;
+    --border:#e2e8f0; --bg:#f1f5f9; --card:#fff;
+    --radius:10px; --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; }
+  .layout { display:flex; height:100vh; overflow:hidden; }
+  .sidebar { width:280px; background:var(--card); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; flex-shrink:0; }
+  .sidebar-header { padding:20px 18px 14px; border-bottom:1px solid var(--border); }
+  .sidebar-header h2 { font-size:17px; font-weight:700; margin-bottom:4px; }
+  .sidebar-header p { font-size:12px; color:var(--muted); }
+  .sidebar-toolbar { padding:12px 14px; border-bottom:1px solid var(--border); display:flex; gap:6px; }
+  .btn { padding:7px 14px; border-radius:8px; font-size:12px; font-weight:500;
+    cursor:pointer; border:none; transition:all .15s; white-space:nowrap; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:#1d4ed8; }
+  .btn-outline { background:#fff; border:1.5px solid var(--border); color:var(--text-sec); }
+  .btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+  .btn-danger { background:#fff; border:1.5px solid #fca5a5; color:#ef4444; }
+  .btn-danger:hover { background:#fef2f2; border-color:#ef4444; }
+  .btn-sm { padding:4px 10px; font-size:11px; }
+  .search-box { width:100%; padding:8px 12px; border:1.5px solid var(--border);
+    border-radius:8px; font-size:13px; outline:none; }
+  .search-box:focus { border-color:var(--primary); }
+
+  /* 提示词列表 */
+  .prompt-list { flex:1; overflow-y:auto; }
+
+  /* 分组标题 */
+  .list-group-header {
+    padding:8px 16px 6px;
+    font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--muted); background:#f8fafc;
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:6px;
+    position:sticky; top:0; z-index:1;
+  }
+  .list-group-header .group-count {
+    background:var(--border); color:var(--text-sec);
+    border-radius:10px; padding:1px 7px; font-size:10px;
+  }
+  .list-group-user .list-group-header { background:#f0fdf4; }
+
+  .prompt-item { padding:11px 16px; border-bottom:1px solid var(--border);
+    cursor:pointer; transition:background .1s; }
+  .prompt-item:hover { background:#f8fafc; }
+  .prompt-item.active { background:#eff6ff; border-left:3px solid var(--primary); }
+  .prompt-item-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:3px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .prompt-item-meta { font-size:11px; color:var(--muted); display:flex; gap:6px; flex-wrap:wrap; }
+  .mini-badge { padding:1px 6px; border-radius:8px; font-size:10px; font-weight:500; }
+  .badge-system { background:#eff6ff; color:var(--primary); }
+  .badge-user { background:#f0fdf4; color:#16a34a; }
+  .badge-few_shot { background:#fefce8; color:#ca8a04; }
+  .badge-chain_of_thought { background:#fdf4ff; color:#9333ea; }
+  .badge-tenant { background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
+
+  /* 筛选栏 */
+  .filter-bar { padding:8px 14px; border-bottom:1px solid var(--border);
+    display:flex; gap:6px; flex-wrap:wrap; }
+  .filter-chip { padding:3px 10px; border-radius:12px; font-size:11px; cursor:pointer;
+    border:1.5px solid var(--border); background:#fff; color:var(--text-sec); transition:all .15s; }
+  .filter-chip.active { border-color:var(--primary); background:var(--primary); color:#fff; }
+
+  /* 右侧编辑区 */
+  .editor-area { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .editor-header { padding:16px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; background:var(--card); }
+  .editor-title { font-size:15px; font-weight:700; }
+  .editor-actions { display:flex; gap:8px; align-items:center; }
+  .version-badge { padding:3px 10px; border-radius:12px; font-size:11px;
+    background:#f1f5f9; color:var(--text-sec); border:1px solid var(--border); }
+
+  .editor-meta { padding:12px 24px; border-bottom:1px solid var(--border);
+    display:flex; gap:12px; flex-wrap:wrap; background:#f8fafc; }
+  .meta-item { display:flex; flex-direction:column; gap:2px; }
+  .meta-label { font-size:10px; color:var(--muted); font-weight:600; text-transform:uppercase; }
+  .meta-value { font-size:12px; color:var(--text); }
+  select.meta-sel { font-size:12px; border:1px solid var(--border); border-radius:6px;
+    padding:3px 6px; background:#fff; outline:none; }
+
+  /* 只读横幅 */
+  .readonly-banner {
+    padding:8px 24px; background:#fff7ed; border-bottom:1px solid #fed7aa;
+    font-size:12px; color:#92400e; display:none; align-items:center; gap:8px;
+  }
+  .readonly-banner.show { display:flex; }
+
+  .editor-body { flex:1; overflow-y:auto; padding:20px 24px; }
+  .content-editor { width:100%; min-height:220px; padding:14px; border:1.5px solid var(--border);
+    border-radius:10px; font-family:inherit; font-size:13px; line-height:1.7; outline:none;
+    resize:vertical; transition:border-color .15s; }
+  .content-editor:focus { border-color:var(--primary); }
+
+  /* 变量提示 */
+  .vars-section { margin-top:14px; padding:12px 14px; background:#f8fafc;
+    border-radius:8px; border:1px dashed var(--border); }
+  .vars-title { font-size:11px; font-weight:600; color:var(--muted); margin-bottom:8px; }
+  .var-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .var-chip { padding:3px 10px; border-radius:8px; font-size:11px;
+    background:#eff6ff; border:1px solid #bfdbfe; color:var(--primary); font-family:monospace; }
+
+  /* 渲染预览区 */
+  .render-section { margin-top:16px; }
+  .render-title { font-size:12px; font-weight:600; color:var(--text-sec); margin-bottom:8px; }
+  .render-inputs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .render-input-item { display:flex; flex-direction:column; gap:3px; min-width:140px; }
+  .render-input-item label { font-size:11px; color:var(--muted); }
+  .render-input-item input { padding:5px 9px; border:1.5px solid var(--border);
+    border-radius:6px; font-size:12px; outline:none; }
+  .render-input-item input:focus { border-color:var(--primary); }
+  .render-output { background:#1e293b; color:#e2e8f0; border-radius:8px; padding:14px;
+    font-size:12px; line-height:1.7; white-space:pre-wrap; max-height:200px; overflow-y:auto; }
+
+  /* 历史版本 */
+  .history-list { margin-top:4px; }
+  .history-item { padding:8px 12px; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;
+    background:#f8fafc; }
+  .history-item .v-num { font-size:12px; font-weight:600; color:var(--primary); }
+  .history-item .v-date { font-size:11px; color:var(--muted); }
+
+  .empty-state { text-align:center; padding:80px 20px; color:var(--muted); }
+  .empty-state .icon { font-size:48px; margin-bottom:12px; }
+
+  /* Tab 切换 */
+  .tab-group { display:flex; gap:0; border-bottom:1px solid var(--border);
+    padding:0 24px; background:var(--card); }
+  .tab-item { padding:10px 16px; font-size:13px; font-weight:500; cursor:pointer;
+    color:var(--muted); border-bottom:2px solid transparent; transition:all .15s; }
+  .tab-item.active { color:var(--primary); border-bottom-color:var(--primary); }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  /* 租户信息行 */
+  .tenant-info-row {
+    display:flex; align-items:center; gap:8px;
+    padding:6px 24px; background:#f0fdf4; border-bottom:1px solid #bbf7d0;
+    font-size:12px; color:#166534;
+  }
+  .tenant-info-row .ti-label { color:#15803d; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- 左侧：提示词列表 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>📝 提示词库</h2>
+      <p>统一管理AI智能体的提示词</p>
+    </div>
+    <div class="sidebar-toolbar">
+      <input class="search-box" id="searchBox" placeholder="搜索..." oninput="filterList()">
+      <button class="btn btn-primary" onclick="showNewPrompt()" style="flex-shrink:0" title="新建 system 类型提示词">+</button>
+    </div>
+    <div class="filter-bar" id="filterBar">
+      <span class="filter-chip active" data-cat="" onclick="setCategory(this, '')">全部</span>
+      <span class="filter-chip" data-cat="智能体" onclick="setCategory(this, '智能体')">智能体</span>
+      <span class="filter-chip" data-cat="任务调度" onclick="setCategory(this, '任务调度')">调度</span>
+      <span class="filter-chip" data-cat="少样本" onclick="setCategory(this, '少样本')">少样本</span>
+      <span class="filter-chip" data-cat="数据分析" onclick="setCategory(this, '数据分析')">分析</span>
+    </div>
+    <div class="prompt-list" id="promptList">
+      <div style="padding:20px;text-align:center;color:var(--muted)">加载中...</div>
+    </div>
+  </div>
+
+  <!-- 右侧：编辑区 -->
+  <div class="editor-area">
+    <!-- 空状态 -->
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📝</div>
+      <p>从左侧选择提示词进行查看</p>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="showNewPrompt()">+ 新建 System 提示词</button>
+    </div>
+
+    <!-- 编辑区（有选中项时显示） -->
+    <div id="editorContainer" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+
+      <!-- 只读横幅（user类型 / 租户模式系统提示词） -->
+      <div class="readonly-banner" id="readonlyBanner">
+        <span>🔒</span>
+        <span id="readonlyBannerText">此提示词为只读</span>
+      </div>
+
+      <!-- 租户信息行（user类型时显示） -->
+      <div class="tenant-info-row" id="tenantInfoRow" style="display:none">
+        <span class="ti-label">租户：</span>
+        <span id="tenantInfoId"></span>
+        <span style="color:#86efac">|</span>
+        <span class="ti-label">创建人：</span>
+        <span id="tenantInfoCreatedBy"></span>
+        <span style="color:#86efac">|</span>
+        <span class="ti-label">创建时间：</span>
+        <span id="tenantInfoCreatedAt"></span>
+      </div>
+
+      <div class="editor-header">
+        <input id="editTitle" class="editor-title" style="border:none;outline:none;background:transparent;font-size:15px;font-weight:700;width:300px" placeholder="提示词名称">
+        <div class="editor-actions">
+          <span class="version-badge" id="versionBadge">v1</span>
+          <button class="btn btn-outline btn-sm" onclick="showHistory()">历史版本</button>
+          <button class="btn btn-danger btn-sm" id="btnDelete" onclick="deleteCurrentPrompt()" style="display:none">删除</button>
+          <button class="btn btn-primary btn-sm" id="btnSave" onclick="savePrompt()" style="display:none">保存</button>
+        </div>
+      </div>
+
+      <div class="editor-meta">
+        <div class="meta-item">
+          <span class="meta-label">ID（英文/下划线）</span>
+          <input id="editPromptId" class="meta-sel" style="font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:#fff;width:160px;font-family:monospace" placeholder="留空自动生成">
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">分类</span>
+          <input id="editCategory" class="meta-sel" style="font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:#fff;width:90px" value="通用">
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">类型</span>
+          <select class="meta-sel" id="editType">
+            <option value="system">system</option>
+            <option value="user">user</option>
+            <option value="few_shot">few_shot</option>
+            <option value="chain_of_thought">CoT</option>
+          </select>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">行业</span>
+          <select class="meta-sel" id="editIndustry">
+            <option>通用</option><option>医药</option><option>销售</option>
+            <option>采购</option><option>财务</option><option>运营</option><option>物流</option>
+          </select>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">标签</span>
+          <input id="editTags" class="meta-sel" style="font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:#fff;width:140px" placeholder="标签1,标签2">
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">描述</span>
+          <input id="editDescription" class="meta-sel" style="font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:#fff;width:200px" placeholder="简短描述">
+        </div>
+      </div>
+
+      <!-- Tab 切换 -->
+      <div class="tab-group">
+        <div class="tab-item active" onclick="switchTab(this,'editTab')">内容</div>
+        <div class="tab-item" onclick="switchTab(this,'renderTab')">预览渲染</div>
+        <div class="tab-item" onclick="switchTab(this,'historyTab')">历史版本</div>
+      </div>
+
+      <div class="editor-body">
+        <!-- 编辑/查看 Tab -->
+        <div class="tab-panel active" id="editTab">
+          <textarea class="content-editor" id="editContent" placeholder="输入提示词内容，使用 {variable} 语法定义变量..."
+            oninput="updateVarsPreview()"></textarea>
+          <div class="vars-section" id="varsSection">
+            <div class="vars-title">识别到的模板变量</div>
+            <div class="var-chips" id="varChips"><span style="color:var(--muted);font-size:11px">暂无变量</span></div>
+          </div>
+        </div>
+
+        <!-- 渲染预览 Tab -->
+        <div class="tab-panel" id="renderTab">
+          <div class="render-section">
+            <div class="render-title">填写变量值，预览渲染效果：</div>
+            <div class="render-inputs" id="renderInputs"></div>
+            <button class="btn btn-primary btn-sm" onclick="previewRender()">预览</button>
+            <div class="render-output" id="renderOutput" style="display:none;margin-top:12px"></div>
+          </div>
+        </div>
+
+        <!-- 历史版本 Tab -->
+        <div class="tab-panel" id="historyTab">
+          <div class="history-list" id="historyList">
+            <div style="color:var(--muted);font-size:13px">暂无历史版本</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = '';
+let _prompts = [];
+let _currentId = null;
+let _categoryFilter = '';
+
+function getToken() {
+  const urlToken = new URLSearchParams(location.search).get('token');
+  if (urlToken) return urlToken;
+  return sessionStorage.getItem('ai_token') || localStorage.getItem('ai_token') || '';
+}
+function authFetch(url, opts = {}) {
+  return fetch(url, {
+    ...opts,
+    headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  }).then(res => {
+    if (res.status === 401) {
+      sessionStorage.clear(); localStorage.clear();
+      try { window.top.postMessage({ type: 'unauthorized' }, '*'); } catch(e) {}
+      try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+    }
+    return res;
+  });
+}
+
+async function loadPrompts() {
+  try {
+    const resp = await authFetch('/prompts');
+    const data = await resp.json();
+    _prompts = data.prompts || [];
+    renderList(_prompts);
+  } catch(e) {
+    document.getElementById('promptList').innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted)">加载失败</div>';
+  }
+}
+
+function setCategory(el, cat) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  _categoryFilter = cat;
+  filterList();
+}
+
+function filterList() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  let filtered = _prompts;
+  if (_categoryFilter) filtered = filtered.filter(p => p.category === _categoryFilter);
+  if (q) filtered = filtered.filter(p =>
+    (p.name + p.description + (p.tags || []).join(' ')).toLowerCase().includes(q));
+  renderList(filtered);
+}
+
+/**
+ * 渲染列表：分两组
+ *   - System 提示词（prompt_type != 'user'）
+ *   - 租户 User 提示词（prompt_type == 'user'）
+ */
+function renderList(prompts) {
+  const el = document.getElementById('promptList');
+  if (!prompts.length) {
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted)">暂无提示词</div>';
+    return;
+  }
+
+  const systemGroup = prompts.filter(p => p.prompt_type !== 'user');
+  const userGroup   = prompts.filter(p => p.prompt_type === 'user');
+
+  let html = '';
+
+  // ── System 分组 ──
+  html += `<div class="list-group-system">
+    <div class="list-group-header">
+      🤖 System 提示词
+      <span class="group-count">${systemGroup.length}</span>
+    </div>`;
+  if (systemGroup.length === 0) {
+    html += '<div style="padding:12px 16px;font-size:12px;color:var(--muted)">暂无</div>';
+  } else {
+    html += systemGroup.map(p => promptItemHtml(p)).join('');
+  }
+  html += '</div>';
+
+  // ── User 分组 ──
+  html += `<div class="list-group-user">
+    <div class="list-group-header" style="background:#f0fdf4;color:#15803d;">
+      👤 租户 User 提示词
+      <span class="group-count" style="background:#bbf7d0;color:#166534;">${userGroup.length}</span>
+    </div>`;
+  if (userGroup.length === 0) {
+    html += '<div style="padding:12px 16px;font-size:12px;color:var(--muted)">暂无租户用户提示词</div>';
+  } else {
+    html += userGroup.map(p => promptItemHtml(p, true)).join('');
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+
+function promptItemHtml(p, showTenant = false) {
+  const active = _currentId === p.prompt_id ? ' active' : '';
+  const tenantBadge = showTenant && p.tenant_id
+    ? `<span class="mini-badge badge-tenant" title="租户ID: ${p.tenant_id}">${p.tenant_id.substring(0,8)}…</span>`
+    : '';
+  return `
+    <div class="prompt-item${active}" onclick="selectPrompt('${p.prompt_id}')">
+      <div class="prompt-item-title">${p.name}</div>
+      <div class="prompt-item-meta">
+        <span class="mini-badge badge-${p.prompt_type}">${p.prompt_type}</span>
+        ${tenantBadge}
+        <span>${p.industry}</span>
+        <span>v${p.version}</span>
+        <span>使用 ${p.use_count}次</span>
+      </div>
+    </div>`;
+}
+
+function selectPrompt(id) {
+  _currentId = id;
+  const p = _prompts.find(x => x.prompt_id === id);
+  if (!p) return;
+
+  document.getElementById('emptyState').style.display = 'none';
+  const container = document.getElementById('editorContainer');
+  container.style.display = 'flex';
+
+  // 填充基础字段
+  document.getElementById('editTitle').value = p.name;
+  document.getElementById('editPromptId').value = p.prompt_id;
+  document.getElementById('editPromptId').disabled = true;
+  document.getElementById('editPromptId').style.background = '#f1f5f9';
+  document.getElementById('editCategory').value = p.category;
+  document.getElementById('editType').value = p.prompt_type;
+  document.getElementById('editIndustry').value = p.industry;
+  document.getElementById('editTags').value = (p.tags || []).join(',');
+  document.getElementById('editDescription').value = p.description || '';
+  document.getElementById('editContent').value = p.content;
+  document.getElementById('versionBadge').textContent = 'v' + p.version;
+  updateVarsPreview();
+  renderList(_prompts); // 更新选中高亮
+
+  const mode = new URLSearchParams(location.search).get('mode');
+  const isUserType = p.prompt_type === 'user';
+  const isBuiltin = p.created_by === 'system';
+  // 租户模式下：system 类型（无 tenant_id）只读；user 类型（有 tenant_id）可编辑可删除
+  const isTenantModeSystem = (mode === 'tenant') && !p.tenant_id;
+  // 租户模式下属于本租户的 user 提示词可操作
+  const isTenantModeUser = (mode === 'tenant') && isUserType && !!p.tenant_id;
+  // 只读：租户模式下的 system 类型；非租户模式下的 user 类型
+  const readonly = isTenantModeSystem || (isUserType && !isTenantModeUser);
+
+  setReadonly(readonly);
+
+  // 只读横幅
+  const banner = document.getElementById('readonlyBanner');
+  const bannerText = document.getElementById('readonlyBannerText');
+  if (isTenantModeSystem) {
+    bannerText.textContent = '平台 System 提示词，本租户只读引用，不可编辑';
+    banner.classList.add('show');
+  } else if (isUserType && !isTenantModeUser) {
+    bannerText.textContent = '租户 User 提示词为只读，仅供查看，不可编辑或删除';
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+
+  // 租户信息行（user类型时显示）
+  const tenantRow = document.getElementById('tenantInfoRow');
+  if (isUserType) {
+    // 优先显示 tenant_id，若无则显示"当前租户"
+    document.getElementById('tenantInfoId').textContent = p.tenant_id || '（当前租户）';
+    document.getElementById('tenantInfoCreatedBy').textContent = p.created_by || '—';
+    document.getElementById('tenantInfoCreatedAt').textContent = (p.created_at || '').substring(0, 16);
+    tenantRow.style.display = 'flex';
+  } else {
+    tenantRow.style.display = 'none';
+  }
+
+  // 删除按钮：
+  //   - 租户模式下 user 类型（isTenantModeUser）可删除
+  //   - 非内置的 system 类型（非租户模式）可删除
+  const canDelete = isTenantModeUser || (!isUserType && !isBuiltin && !isTenantModeSystem);
+  document.getElementById('btnDelete').style.display = canDelete ? '' : 'none';
+
+  // 保存按钮：只读时隐藏
+  document.getElementById('btnSave').style.display = readonly ? 'none' : '';
+}
+
+function setReadonly(readonly) {
+  const fields = ['editTitle','editCategory','editType','editIndustry','editTags','editDescription','editContent'];
+  fields.forEach(fid => {
+    const el = document.getElementById(fid);
+    if (!el) return;
+    el.disabled = readonly;
+    el.style.background = readonly ? '#f1f5f9' : '';
+    el.style.cursor = readonly ? 'default' : '';
+    el.style.color = readonly ? 'var(--text-sec)' : '';
+  });
+  const pidEl = document.getElementById('editPromptId');
+  if (pidEl && readonly) { pidEl.disabled = true; pidEl.style.background = '#f1f5f9'; }
+}
+
+function updateVarsPreview() {
+  const content = document.getElementById('editContent').value;
+  const vars = [...new Set((content.match(/\{(\w+)\}/g) || []).map(v => v.slice(1, -1)))];
+  const chips = document.getElementById('varChips');
+  chips.innerHTML = vars.length
+    ? vars.map(v => `<span class="var-chip">{${v}}</span>`).join('')
+    : '<span style="color:var(--muted);font-size:11px">暂无变量</span>';
+
+  const ri = document.getElementById('renderInputs');
+  ri.innerHTML = vars.map(v => `
+    <div class="render-input-item">
+      <label>{${v}}</label>
+      <input id="rv_${v}" placeholder="${v}的值">
+    </div>
+  `).join('');
+}
+
+function switchTab(el, tabId) {
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+  if (tabId === 'historyTab') loadHistory();
+}
+
+async function previewRender() {
+  if (!_currentId) return;
+  const content = document.getElementById('editContent').value;
+  const vars = [...new Set((content.match(/\{(\w+)\}/g) || []).map(v => v.slice(1, -1)))];
+  const variables = {};
+  vars.forEach(v => {
+    const input = document.getElementById('rv_' + v);
+    if (input) variables[v] = input.value || `{${v}}`;
+  });
+  const resp = await authFetch(`/prompts/${_currentId}/render`, {
+    method: 'POST',
+    body: JSON.stringify({ variables })
+  });
+  const data = await resp.json();
+  const output = document.getElementById('renderOutput');
+  output.textContent = data.rendered || '';
+  output.style.display = 'block';
+}
+
+async function loadHistory() {
+  if (!_currentId) return;
+  const resp = await authFetch(`/prompts/${_currentId}/history`);
+  const data = await resp.json();
+  const history = data.history || [];
+  const el = document.getElementById('historyList');
+  if (!history.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无历史版本</div>';
+    return;
+  }
+  el.innerHTML = history.map(h => `
+    <div class="history-item">
+      <div>
+        <span class="v-num">v${h.version}</span>
+        <span class="v-date" style="margin-left:8px">${h.updated_at?.substring(0,16) || ''}</span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="rollback(${h.version})">回滚</button>
+    </div>
+  `).join('');
+}
+
+async function rollback(version) {
+  if (!confirm(`确认回滚到 v${version}？`)) return;
+  const resp = await authFetch(`/prompts/${_currentId}/rollback/${version}`, { method: 'POST' });
+  const data = await resp.json();
+  if (resp.ok) { loadPrompts(); }
+  else alert(data.detail || '回滚失败');
+}
+
+function showNewPrompt() {
+  _currentId = null;
+  document.getElementById('emptyState').style.display = 'none';
+  const container = document.getElementById('editorContainer');
+  container.style.display = 'flex';
+
+  document.getElementById('readonlyBanner').classList.remove('show');
+  document.getElementById('tenantInfoRow').style.display = 'none';
+
+  document.getElementById('editTitle').value = '';
+  const pidEl = document.getElementById('editPromptId');
+  pidEl.value = ''; pidEl.disabled = false;
+  pidEl.style.background = '#fff';
+  pidEl.placeholder = '留空自动生成，建议英文+下划线';
+  document.getElementById('editCategory').value = '通用';
+  // 管理平台新建默认 system 类型
+  document.getElementById('editType').value = 'system';
+  document.getElementById('editIndustry').value = '通用';
+  document.getElementById('editTags').value = '';
+  document.getElementById('editDescription').value = '';
+  document.getElementById('editContent').value = '';
+  document.getElementById('versionBadge').textContent = 'v1（新建）';
+  updateVarsPreview();
+
+  setReadonly(false);
+  document.getElementById('btnDelete').style.display = 'none'; // 新建无删除
+  document.getElementById('btnSave').style.display = '';
+}
+
+async function savePrompt() {
+  const body = {
+    name: document.getElementById('editTitle').value.trim(),
+    content: document.getElementById('editContent').value,
+    category: document.getElementById('editCategory').value,
+    prompt_type: document.getElementById('editType').value,
+    industry: document.getElementById('editIndustry').value,
+    tags: document.getElementById('editTags').value.split(',').map(t => t.trim()).filter(Boolean),
+    description: document.getElementById('editDescription').value,
+  };
+  if (!body.name || !body.content) { alert('请填写名称和内容'); return; }
+
+  if (_currentId) {
+    // 更新
+    const resp = await authFetch(`/prompts/${_currentId}`, { method:'PUT', body:JSON.stringify(body) });
+    if (resp.ok) {
+      await loadPrompts();
+      const updated = _prompts.find(p => p.prompt_id === _currentId);
+      if (updated) document.getElementById('versionBadge').textContent = 'v' + updated.version;
+      showToast('已保存');
+    } else {
+      const d = await resp.json(); alert(d.detail || '保存失败');
+    }
+  } else {
+    // 新建
+    const customId = document.getElementById('editPromptId').value.trim();
+    if (customId) {
+      if (!/^[a-zA-Z0-9_\-]+$/.test(customId)) {
+        alert('ID 只能包含英文字母、数字、下划线和连字符'); return;
+      }
+      body.prompt_id = customId;
+    }
+    const resp = await authFetch('/prompts', { method:'POST', body:JSON.stringify(body) });
+    const data = await resp.json();
+    if (resp.ok) {
+      _currentId = data.prompt_id;
+      await loadPrompts();
+      selectPrompt(_currentId);
+      showToast('已创建');
+    } else {
+      alert(data.detail || '创建失败');
+    }
+  }
+}
+
+async function deleteCurrentPrompt() {
+  const p = _prompts.find(x => x.prompt_id === _currentId);
+  const typeName = p && p.prompt_type === 'user' ? 'User' : 'System';
+  if (!_currentId || !confirm(`确认删除该 ${typeName} 提示词？此操作不可恢复。`)) return;
+  const resp = await authFetch(`/prompts/${_currentId}`, { method:'DELETE' });
+  const data = await resp.json();
+  if (resp.ok) {
+    _currentId = null;
+    document.getElementById('editorContainer').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'block';
+    loadPrompts();
+    showToast('已删除');
+  } else {
+    alert(data.detail || '删除失败');
+  }
+}
+
+function showHistory() {
+  // 切换到历史版本 Tab
+  const histTab = document.querySelector('.tab-item:nth-child(3)');
+  if (histTab) histTab.click();
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1e293b;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s';
+  document.body.appendChild(t);
+  setTimeout(() => t.style.opacity = '1', 10);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 200); }, 2000);
+}
+
+loadPrompts();
+</script>
+</body>
+</html>

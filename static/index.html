@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>top-ai 多行业AI智能体平台</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-hover: #eff6ff;
+    --accent: #06b6d4;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --text: #1e293b;
+    --text-sec: #475569;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --sidebar-bg: #111827;
+    --sidebar-w: 200px;
+    --header-h: 48px;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.05);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+  /* ── 布局骨架 ── */
+  .app {
+    display: flex;
+    height: 100vh;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* ── 左侧导航 ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  .sidebar-brand {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .brand-icon-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .brand-name small {
+    display: block;
+    font-size: 9px;
+    font-weight: 400;
+    color: #475569;
+    letter-spacing: 0.6px;
+    margin-top: 1px;
+  }
+  .brand-version { display: none; }
+
+  /* 用户信息 */
+  .sidebar-user {
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .user-avatar {
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: white;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .user-info {
+    flex: 1;
+    overflow: hidden;
+  }
+  .user-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .user-role {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 1px;
+  }
+  .logout-btn {
+    background: none; border: none;
+    color: #e2e8f0; cursor: pointer;
+    font-size: 12px; padding: 4px 7px;
+    border-radius: 6px;
+    display: flex; align-items: center; gap: 4px;
+    transition: color 0.2s, background 0.2s;
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .logout-btn .logout-icon { font-size: 16px; line-height: 1; }
+  .logout-btn:hover { color: #fff; background: rgba(239,68,68,0.25); }
+
+  /* 导航菜单 */
+  .sidebar-nav {
+    flex: 1;
+    padding: 8px 6px;
+    overflow-y: auto;
+  }
+  .nav-section-title {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #2d3d52;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 6px 8px 3px;
+    margin-bottom: 1px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 1px;
+    user-select: none;
+    position: relative;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: #cbd5e1; }
+  .nav-item.active {
+    background: rgba(37,99,235,0.15);
+    color: #93c5fd;
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 20%; bottom: 20%;
+    width: 2px;
+    background: #3b82f6;
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto;
+    background: #ef4444;
+    color: white;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+
+  .nav-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.04);
+    margin: 6px 0;
+  }
+
+  /* 侧边栏底部 */
+  .sidebar-footer {
+    padding: 8px 12px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .health-dot {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: #374151;
+  }
+  .health-dot .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── 右侧主区域 ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 顶部栏 */
+  .topbar {
+    height: var(--header-h);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .topbar-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-sec);
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .topbar-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-hover); }
+  .topbar-btn.primary {
+    background: var(--primary); color: white; border-color: var(--primary);
+  }
+  .topbar-btn.primary:hover { background: var(--primary-dark); }
+
+  /* Tab 标签栏 */
+  .tab-bar {
+    height: 40px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 16px;
+    gap: 2px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    height: 32px;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+    user-select: none;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .tab:hover { color: var(--text-sec); background: rgba(0,0,0,0.03); }
+  .tab.active {
+    color: var(--primary);
+    background: var(--bg);
+    border-color: var(--border);
+    font-weight: 600;
+  }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: var(--bg);
+  }
+  .tab-close {
+    background: none; border: none;
+    cursor: pointer; color: #cbd5e1;
+    font-size: 13px; padding: 1px 2px;
+    border-radius: 4px; line-height: 1;
+    transition: all 0.15s;
+  }
+  .tab-close:hover { background: #fee2e2; color: #ef4444; }
+
+  /* 页面内容区 */
+  .page-content {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg);
+  }
+  .page-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: none;
+  }
+  .page-frame.active { display: block; }
+
+  /* 欢迎页 */
+  .welcome-page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    background: var(--bg);
+  }
+  .welcome-page.hidden { display: none; }
+  .welcome-icon { font-size: 64px; margin-bottom: 20px; }
+  .welcome-title {
+    font-size: 24px; font-weight: 700; color: var(--text);
+    margin-bottom: 10px; text-align: center;
+  }
+  .welcome-sub {
+    font-size: 14px; color: var(--text-muted);
+    text-align: center; margin-bottom: 40px; max-width: 400px; line-height: 1.8;
+  }
+  .quick-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 880px;
+  }
+  .quick-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .quick-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 20px rgba(37,99,235,0.1);
+    transform: translateY(-2px);
+  }
+  .quick-card-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .quick-card-body h4 {
+    font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 5px;
+  }
+  .quick-card-body p {
+    font-size: 12px; color: var(--text-muted); line-height: 1.5;
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  /* 通知提示 */
+  .toast-container {
+    position: fixed;
+    top: 20px; right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #1e293b;
+    color: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    display: flex; align-items: center; gap: 8px;
+    animation: slideIn 0.3s ease;
+    max-width: 320px;
+  }
+  .toast.success { background: #065f46; }
+  .toast.error { background: #7f1d1d; }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ── 聊天页布局：左侧会话面板 + 右侧 iframe ── */
+  .chat-layout {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: row;
+  }
+  .chat-layout.active { display: flex; }
+
+  /* 会话历史面板 — 浅色精致风格 */
+  .session-panel {
+    width: 200px;
+    flex-shrink: 0;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .session-panel-head {
+    padding: 10px 8px 8px;
+    border-bottom: 1px solid #e9eef5;
+    flex-shrink: 0;
+  }
+  .new-chat-btn {
+    width: 100%; padding: 7px 10px;
+    background: #fff; border: 1px solid #dde3ed; border-radius: 7px;
+    color: #374151; font-size: 12.5px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all .15s;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .new-chat-btn:hover { background: #f0f6ff; border-color: #93c5fd; color: #2563eb; }
+  .new-chat-btn .plus { font-size: 15px; color: #3b82f6; line-height: 1; }
+  .session-panel-label {
+    padding: 8px 10px 3px;
+    font-size: 9.5px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: .7px;
+    flex-shrink: 0; font-weight: 600;
+  }
+  .session-scroll {
+    flex: 1; overflow-y: auto; padding: 2px 6px 8px;
+  }
+  .session-scroll::-webkit-scrollbar { width: 3px; }
+  .session-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+
+  .sp-item {
+    display: flex; align-items: center; gap: 5px;
+    padding: 6px 7px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; color: #64748b;
+    transition: all .15s; position: relative;
+  }
+  .sp-item:hover { background: #eef2f9; color: #1e293b; }
+  .sp-item.active { background: #eff6ff; color: #2563eb; }
+  .sp-item .sp-title {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .sp-item .sp-actions { display: none; gap: 1px; flex-shrink: 0; }
+  .sp-item:hover .sp-actions,
+  .sp-item.active .sp-actions { display: flex; }
+  .sp-act-btn {
+    background: none; border: none; color: #94a3b8;
+    cursor: pointer; font-size: 11px; padding: 2px 3px;
+    border-radius: 3px; transition: all .15s; line-height: 1;
+  }
+  .sp-act-btn:hover { color: #ef4444; background: #fee2e2; }
+
+  /* 聊天 iframe（在 chat-layout 内铺满剩余宽度） */
+  #chatFrame {
+    flex: 1;
+    position: relative;
+    border: none;
+    display: none;
+    height: 100%;
+  }
+  #chatFrame.active { display: block; }
+
+  /* 重命名弹窗 */
+  .sp-modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.35);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+  }
+  .sp-modal-overlay.show { display: flex; }
+  .sp-modal {
+    background: #fff; border-radius: 10px; padding: 20px;
+    width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,.14);
+  }
+  .sp-modal h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #1e293b; }
+  .sp-modal input {
+    width: 100%; padding: 7px 10px; border: 1.5px solid #e2e8f0;
+    border-radius: 7px; font-size: 13.5px; outline: none; font-family: inherit;
+  }
+  .sp-modal input:focus { border-color: #2563eb; }
+  .sp-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .sp-btn-cancel {
+    padding: 6px 14px; border: 1px solid #e2e8f0; border-radius: 7px;
+    background: #fff; cursor: pointer; font-size: 12.5px; color: #64748b;
+  }
+  .sp-btn-cancel:hover { background: #f1f5f9; }
+  .sp-btn-confirm {
+    padding: 6px 14px; border: none; border-radius: 7px;
+    background: #2563eb; color: #fff; cursor: pointer; font-size: 12.5px;
+  }
+  .sp-btn-confirm:hover { background: #1d4ed8; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧导航 -->
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon-row">
+        <div class="brand-icon">💊</div>
+        <div class="brand-name">
+          医药供应链 AI
+          <small>PHARMA SUPPLY AI</small>
+        </div>
+      </div>
+      <div class="brand-version">v1.0 · 多智能体平台</div>
+    </div>
+
+    <div class="sidebar-user" id="sidebarUser">
+      <div class="user-avatar" id="userAvatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">加载中...</div>
+        <div class="user-role" id="userRole">用户</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="退出登录">
+        <span class="logout-icon">⏻</span><span>退出</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">工作台</div>
+      <div class="nav-item active" data-page="chat" onclick="openPage(this)">
+        <span class="nav-icon">💬</span> AI 对话
+      </div>
+      <div class="nav-item" data-page="rag" onclick="openPage(this)">
+        <span class="nav-icon">📚</span> 知识库
+      </div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">AI 能力</div>
+      <div class="nav-item" data-page="skills" onclick="openPage(this)">
+        <span class="nav-icon">⚡</span> 技能库
+      </div>
+      <div class="nav-item" data-page="prompts" onclick="openPage(this)">
+        <span class="nav-icon">📝</span> 提示词库
+      </div>
+      <div class="nav-item" data-page="mcp" onclick="openPage(this)">
+        <span class="nav-icon">🔌</span> MCP 接入
+      </div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">数据管理</div>
+      <div class="nav-item" data-page="db_conn" onclick="openPage(this)">
+        <span class="nav-icon">🔌</span> 数据库连接
+      </div>
+      <div class="nav-item" data-page="purchase_ds" onclick="openPage(this)">
+        <span class="nav-icon">🗄️</span> 数据源管理
+      </div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">管理</div>
+      <div class="nav-item" data-page="config" onclick="openPage(this)">
+        <span class="nav-icon">⚙️</span> 模型配置
+      </div>
+      <div class="nav-item" data-page="agent" onclick="openPage(this)">
+        <span class="nav-icon">🧠</span> Agent 管理
+      </div>
+      <div class="nav-item admin-only" data-page="tenants" onclick="openPage(this)" style="display:none">
+        <span class="nav-icon">🏢</span> 租户管理
+      </div>
+      <div class="nav-item admin-only" data-page="users" onclick="openPage(this)" style="display:none">
+        <span class="nav-icon">👥</span> 用户管理
+      </div>
+      <div class="nav-item" data-page="api" onclick="openPage(this)">
+        <span class="nav-icon">📖</span> API 文档
+      </div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">监控</div>
+      <div class="nav-item" data-page="health" onclick="openPage(this)">
+        <span class="nav-icon">📊</span> 系统健康
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="health-dot">
+        <div class="dot"></div>
+        <span>服务运行中</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧主区 -->
+  <div class="main">
+    <!-- 顶部栏 -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbarTitle">AI 对话</div>
+      <div class="topbar-actions" id="topbarActions">
+        <button class="topbar-btn" onclick="refreshCurrentTab()">↺ 刷新</button>
+      </div>
+    </div>
+
+    <!-- Tab 标签栏 -->
+    <div class="tab-bar" id="tabBar"></div>
+
+    <!-- 页面内容区 -->
+    <div class="page-content">
+      <!-- 欢迎页（无Tab时显示） -->
+      <div class="welcome-page hidden" id="welcomePage">
+        <div class="welcome-icon">🤖</div>
+        <h1 class="welcome-title">top-ai 多行业AI智能体平台</h1>
+        <p class="welcome-sub">支持多公司、多行业、多角色，通过AI智能体完成销售、采购、财务、运营等业务</p>
+        <div class="quick-cards">
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=chat]'))">
+            <div class="quick-card-icon" style="background:#eff6ff">💬</div>
+            <div class="quick-card-body">
+              <h4>AI 智能对话</h4>
+              <p>与多个专业智能体对话，智能识别意图，自动调度执行</p>
+            </div>
+          </div>
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=skills]'))">
+            <div class="quick-card-icon" style="background:#f0fdf4">⚡</div>
+            <div class="quick-card-body">
+              <h4>技能库</h4>
+              <p>管理AI可调用的技能，支持销售、采购、财务、运营等多行业</p>
+            </div>
+          </div>
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=prompts]'))">
+            <div class="quick-card-icon" style="background:#fefce8">📝</div>
+            <div class="quick-card-body">
+              <h4>提示词库</h4>
+              <p>统一管理智能体提示词，支持版本控制和租户隔离</p>
+            </div>
+          </div>
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=mcp]'))">
+            <div class="quick-card-icon" style="background:#fdf4ff">🔌</div>
+            <div class="quick-card-body">
+              <h4>MCP 接入</h4>
+              <p>标准MCP协议接入，连接 Claude Desktop、Cursor 等AI客户端</p>
+            </div>
+          </div>
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=rag]'))">
+            <div class="quick-card-icon" style="background:#f0f4ff">📚</div>
+            <div class="quick-card-body">
+              <h4>知识库</h4>
+              <p>上传行业文档，构建专属知识库支持RAG精准检索</p>
+            </div>
+          </div>
+          <div class="quick-card" onclick="openPage(document.querySelector('[data-page=agent]'))">
+            <div class="quick-card-icon" style="background:#fff0f0">🧠</div>
+            <div class="quick-card-body">
+              <h4>Agent 管理</h4>
+              <p>为每个智能体配置模型、参数与附加提示词</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 聊天页：左侧会话面板 + 右侧 iframe -->
+      <div id="chatLayout" class="chat-layout page-frame active">
+        <!-- 左侧会话历史 -->
+        <div class="session-panel">
+          <div class="session-panel-head">
+            <button class="new-chat-btn" onclick="spNewChat()">
+              <span class="plus">+</span> 新建对话
+            </button>
+          </div>
+          <div class="session-panel-label">历史对话</div>
+          <div class="session-scroll" id="spList"></div>
+        </div>
+        <!-- 右侧聊天 iframe：由 spLoadSessions 完成后再设 src，确保时序正确 -->
+        <iframe id="chatFrame" class="active" data-src="/static/chat.html?embed=1" src="" title="AI对话" style="border:none;flex:1;height:100%;display:block"></iframe>
+      </div>
+      <iframe id="ragFrame" class="page-frame" src="" title="知识库" data-src="/static/rag.html?embed=1"></iframe>
+      <iframe id="configFrame" class="page-frame" src="" title="模型配置" data-src="/static/config.html?embed=1"></iframe>
+      <iframe id="agentFrame" class="page-frame" src="" title="Agent管理" data-src="/static/agent.html?embed=1"></iframe>
+      <iframe id="usersFrame" class="page-frame" src="" title="用户管理" data-src="/static/users.html?embed=1"></iframe>
+      <iframe id="tenantsFrame" class="page-frame" src="" title="租户管理" data-src="/static/tenants.html?embed=1"></iframe>
+      <iframe id="skillsFrame" class="page-frame" src="" title="技能库" data-src="/static/skills.html?embed=1"></iframe>
+      <iframe id="promptsFrame" class="page-frame" src="" title="提示词库" data-src="/static/prompts.html?embed=1"></iframe>
+      <iframe id="mcpFrame" class="page-frame" src="" title="MCP接入" data-src="/static/mcp.html?embed=1"></iframe>
+      <iframe id="purchaseDsFrame" class="page-frame" src="" title="数据源管理" data-src="/static/purchase_datasource.html?embed=1"></iframe>
+      <iframe id="dbConnFrame"     class="page-frame" src="" title="数据库连接管理" data-src="/static/db_connection.html?embed=1"></iframe>
+      <iframe id="apiFrame" class="page-frame" src="" title="API文档" data-src="/docs"></iframe>
+      <!-- 系统健康：内联看板（无需 iframe） -->
+      <div id="healthFrame" class="page-frame" style="overflow-y:auto;padding:24px 28px;background:#f1f5f9;">
+        <div style="max-width:900px;margin:0 auto">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+            <h2 style="font-size:17px;font-weight:700;color:#1e293b">系统健康监控</h2>
+            <button onclick="loadHealth()" style="padding:6px 16px;border-radius:8px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;font-size:13px;color:#475569;display:flex;align-items:center;gap:5px">↺ 刷新</button>
+          </div>
+          <!-- 状态卡片 -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px" id="healthCards">
+            <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px">系统状态</div>
+              <div id="h-status" style="font-size:20px;font-weight:700;color:#10b981">--</div>
+            </div>
+            <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px">RPA 队列</div>
+              <div id="h-rpa-queue" style="font-size:20px;font-weight:700;color:#1e293b">--</div>
+            </div>
+            <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px">RPA 运行中</div>
+              <div id="h-rpa-running" style="font-size:20px;font-weight:700;color:#2563eb">--</div>
+            </div>
+            <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px">RPA 成功率</div>
+              <div id="h-rpa-rate" style="font-size:20px;font-weight:700;color:#10b981">--</div>
+            </div>
+          </div>
+          <!-- RPA 详情 -->
+          <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-bottom:20px">
+            <div style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:14px">⚡ RPA 任务统计</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="h-rpa-detail">
+              <div style="text-align:center;padding:12px;background:#f8fafc;border-radius:8px">
+                <div style="font-size:11px;color:#64748b">已完成</div>
+                <div id="h-rpa-done" style="font-size:22px;font-weight:700;color:#10b981;margin-top:4px">--</div>
+              </div>
+              <div style="text-align:center;padding:12px;background:#f8fafc;border-radius:8px">
+                <div style="font-size:11px;color:#64748b">失败</div>
+                <div id="h-rpa-fail" style="font-size:22px;font-weight:700;color:#ef4444;margin-top:4px">--</div>
+              </div>
+              <div style="text-align:center;padding:12px;background:#f8fafc;border-radius:8px">
+                <div style="font-size:11px;color:#64748b">总任务</div>
+                <div id="h-rpa-total" style="font-size:22px;font-weight:700;color:#2563eb;margin-top:4px">--</div>
+              </div>
+            </div>
+          </div>
+          <!-- 模型统计 -->
+          <div style="background:#fff;border-radius:12px;padding:20px;border:1.5px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+            <div style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:14px">🤖 模型调用统计</div>
+            <div id="h-model-stats" style="font-size:13px;color:#64748b">加载中...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通知容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- 会话重命名弹窗（Session Panel） -->
+<div class="sp-modal-overlay" id="spRenameModal">
+  <div class="sp-modal">
+    <h3>重命名对话</h3>
+    <input type="text" id="spRenameInput" placeholder="输入对话名称" maxlength="50">
+    <div class="sp-modal-actions">
+      <button class="sp-btn-cancel" onclick="spCloseRename()">取消</button>
+      <button class="sp-btn-confirm" onclick="spConfirmRename()">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAGE_CONFIG = {
+  chat:    { title: 'AI 对话',   icon: '💬', frameId: 'chatLayout',    closable: false, isDiv: true },
+  rag:     { title: '知识库管理', icon: '📚', frameId: 'ragFrame',      closable: true },
+  skills:  { title: '技能库',    icon: '⚡', frameId: 'skillsFrame',   closable: true },
+  prompts: { title: '提示词库',  icon: '📝', frameId: 'promptsFrame',  closable: true },
+  mcp:        { title: 'MCP 接入',    icon: '🔌', frameId: 'mcpFrame',        closable: true },
+  purchase_ds:{ title: '数据源管理',  icon: '🗄️', frameId: 'purchaseDsFrame', closable: true },
+  db_conn:     { title: '数据库连接',  icon: '🔌', frameId: 'dbConnFrame',     closable: true },
+  config:     { title: '模型配置',    icon: '⚙️', frameId: 'configFrame',     closable: true },
+  agent:   { title: 'Agent 管理',icon: '🧠', frameId: 'agentFrame',    closable: true },
+  tenants: { title: '租户管理',  icon: '🏢', frameId: 'tenantsFrame',  closable: true },
+  users:   { title: '用户管理',  icon: '👥', frameId: 'usersFrame',    closable: true },
+  api:     { title: 'API 文档',  icon: '📖', frameId: 'apiFrame',      closable: true },
+  health:  { title: '系统健康',  icon: '📊', frameId: 'healthFrame',   closable: true, isDiv: true },
+};
+
+let openTabs = ['chat']; // 已打开的 tab
+let activeTab = 'chat';
+
+// 检查登录状态
+(async function init() {
+  const token = localStorage.getItem('ai_token');
+  const exp = parseInt(localStorage.getItem('ai_token_exp') || '0');
+  if (!token || exp < Date.now()) {
+    window.location.href = '/static/login.html';
+    return;
+  }
+  // 给 iframe 注入 token
+  window._AI_TOKEN = token;
+
+  // 验证 token 是否仍有效（后端重启后 secret 可能变化）
+  try {
+    const resp = await fetch('/auth/me', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (resp.status === 401) {
+      sessionStorage.clear(); localStorage.clear();
+      window.location.href = '/static/login.html';
+      return;
+    }
+    if (resp.ok) {
+      const user = await resp.json();
+      document.getElementById('userName').textContent = user.display_name || user.username;
+      document.getElementById('userAvatar').textContent = (user.display_name || user.username)[0].toUpperCase();
+      document.getElementById('userRole').textContent = user.role === 'admin' ? '管理员' : '普通用户';
+      if (user.role === 'admin') {
+        document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+      }
+      localStorage.setItem('ai_role', user.role);
+      // 缓存用户默认 Agent，新建会话时自动选中，chat 页面打开时锁定
+      if (user.default_agent) {
+        localStorage.setItem('ai_default_agent', user.default_agent);
+        localStorage.setItem('ai_default_agent_name', user.default_agent_name || user.default_agent);
+      } else {
+        localStorage.removeItem('ai_default_agent');
+        localStorage.removeItem('ai_default_agent_name');
+      }
+      // 通知已加载的 chat iframe 刷新 Agent 锁定状态
+      try {
+        const chatFrame = document.querySelector('iframe[src*="chat.html"]');
+        if (chatFrame && chatFrame.contentWindow) {
+          chatFrame.contentWindow.postMessage({
+            type: 'applyAgentLock',
+            default_agent: user.default_agent || '',
+            default_agent_name: user.default_agent_name || user.default_agent || '',
+          }, '*');
+        }
+      } catch(e) {}
+    }
+  } catch (e) {
+    // 网络错误时不跳转，仅警告
+    console.warn('用户信息获取失败:', e);
+  }
+
+  renderTabs();
+  activateTab('chat');
+})();
+
+function apiFetch(url, opts = {}) {
+  const token = localStorage.getItem('ai_token');
+  return fetch(url, {
+    ...opts,
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  }).then(res => {
+    if (res.status === 401) handleUnauthorized();
+    return res;
+  });
+}
+
+function renderTabs() {
+  const bar = document.getElementById('tabBar');
+  bar.innerHTML = '';
+  openTabs.forEach(pageKey => {
+    const cfg = PAGE_CONFIG[pageKey];
+    if (!cfg) return;
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (pageKey === activeTab ? ' active' : '');
+    tab.dataset.page = pageKey;
+    tab.innerHTML = `
+      <span>${cfg.icon}</span>
+      <span>${cfg.title}</span>
+      ${cfg.closable ? `<button class="tab-close" onclick="closeTab(event,'${pageKey}')">×</button>` : ''}
+    `;
+    tab.onclick = (e) => {
+      if (e.target.classList.contains('tab-close')) return;
+      activateTab(pageKey);
+    };
+    bar.appendChild(tab);
+  });
+}
+
+function activateTab(pageKey) {
+  activeTab = pageKey;
+  // 隐藏所有 frame
+  document.querySelectorAll('.page-frame').forEach(f => f.classList.remove('active'));
+  document.getElementById('welcomePage').classList.add('hidden');
+
+  const cfg = PAGE_CONFIG[pageKey];
+  if (!cfg) return;
+
+  const frame = document.getElementById(cfg.frameId);
+  if (frame) {
+    if (!cfg.isDiv) {
+      // 懒加载：首次激活时设置 src
+      if (!frame.src || frame.src === window.location.href) {
+        let dataSrc = frame.getAttribute('data-src');
+        if (dataSrc) {
+          // 将 token 注入 iframe URL，避免子页面无法从 localStorage 读到 token
+          const tk = localStorage.getItem('ai_token') || '';
+          if (tk && !dataSrc.includes('token=')) {
+            dataSrc += (dataSrc.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(tk);
+          }
+          frame.src = dataSrc;
+        }
+      }
+    } else if (pageKey === 'health') {
+      loadHealth();
+    } else if (pageKey === 'chat') {
+      spLoadSessions();
+    }
+    frame.classList.add('active');
+  }
+
+  document.getElementById('topbarTitle').textContent = cfg.title;
+
+  // 高亮导航菜单
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.page === pageKey);
+  });
+
+  renderTabs();
+}
+
+/* ═══════════════════════════════════════════════════════
+   会话历史面板（Session Panel）
+═══════════════════════════════════════════════════════ */
+let _spSessions = [];
+let _spCurrentId = null;
+let _spRenameTarget = null;
+
+async function spLoadSessions() {
+  try {
+    const res = await apiFetch('/chat/sessions');
+    const data = await res.json();
+    _spSessions = data.sessions || [];
+    console.log('[SP] 会话列表加载完成，共', _spSessions.length, '条', _spSessions.map(s=>({id:s.id.slice(0,8), title:s.title, msg_count:s.message_count})));
+    spRender();
+    // 默认激活：优先选有消息的会话，其次选第一条
+    if (_spCurrentId === null && _spSessions.length > 0) {
+      const withMsg = _spSessions.find(s => (s.message_count || 0) > 0);
+      _spCurrentId = (withMsg || _spSessions[0]).id;
+      console.log('[SP] 默认激活会话:', _spCurrentId.slice(0,8));
+      spRender();
+    }
+  } catch(e) { console.warn('加载会话失败', e); }
+
+  // 加载完会话后，触发 chatFrame 加载（或重新触发 switchSession）
+  const chatFrame = document.getElementById('chatFrame');
+  if (chatFrame) {
+    const ds = chatFrame.getAttribute('data-src') || '/static/chat.html?embed=1';
+    console.log('[SP] chatFrame.src=', chatFrame.src, '| data-src=', ds);
+    if (!chatFrame.src || !chatFrame.src.includes('/static/chat.html')) {
+      console.log('[SP] 首次加载 iframe');
+      chatFrame.src = ds;
+    } else {
+      console.log('[SP] iframe 已加载，直接发 switchSession, currentId=', _spCurrentId);
+      if (_spCurrentId && chatFrame.contentWindow) {
+        try {
+          chatFrame.contentWindow.postMessage({ type: 'switchSession', sessionId: _spCurrentId }, '*');
+        } catch(e) { console.warn('[SP] postMessage 失败', e); }
+      }
+    }
+  }
+}
+
+function spRender() {
+  const el = document.getElementById('spList');
+  if (!_spSessions.length) {
+    el.innerHTML = '<div style="padding:10px 12px;font-size:12px;color:#4b5563">暂无历史对话</div>';
+    return;
+  }
+  el.innerHTML = _spSessions.map(s => `
+    <div class="sp-item ${s.id === _spCurrentId ? 'active' : ''}" onclick="spSwitch('${s.id}')">
+      <span style="font-size:13px;flex-shrink:0">💬</span>
+      <span class="sp-title" title="${spEsc(s.title)}">${spEscHtml(s.title)}</span>
+      <span class="sp-actions">
+        <button class="sp-act-btn" title="重命名" onclick="event.stopPropagation();spOpenRename('${s.id}','${spEsc(s.title)}')">✎</button>
+        <button class="sp-act-btn" title="删除" onclick="event.stopPropagation();spDelete('${s.id}')">✕</button>
+      </span>
+    </div>
+  `).join('');
+}
+
+async function spNewChat() {
+  try {
+    const defaultAgent = localStorage.getItem('ai_default_agent') || '';
+    const res = await apiFetch('/chat/sessions', {
+      method: 'POST',
+      body: JSON.stringify({ title: '新对话', model: 'auto', agent: defaultAgent || undefined }),
+    });
+    const data = await res.json();
+    _spSessions.unshift(data.session);
+    spSwitch(data.session.id);
+    // 通知 chat iframe 切换到新会话，同时携带默认 Agent
+    const iframe = document.getElementById('chatFrame');
+    if (iframe?.contentWindow && defaultAgent) {
+      iframe.contentWindow.postMessage({ type: 'switchSession', sessionId: data.session.id, defaultAgent }, '*');
+    }
+  } catch(e) { showToast('创建会话失败', 'error'); }
+}
+
+function spSwitch(sessionId, notify = true) {
+  _spCurrentId = sessionId;
+  spRender();
+  if (notify) {
+    // 通知 chat iframe 切换会话
+    const iframe = document.getElementById('chatFrame');
+    if (iframe?.contentWindow) {
+      iframe.contentWindow.postMessage({ type: 'switchSession', sessionId }, '*');
+    }
+  }
+}
+
+async function spDelete(sessionId) {
+  if (!confirm('确认删除该对话？')) return;
+  try {
+    await apiFetch(`/chat/sessions/${sessionId}`, { method: 'DELETE' });
+    _spSessions = _spSessions.filter(s => s.id !== sessionId);
+    if (_spCurrentId === sessionId) {
+      _spCurrentId = _spSessions.length > 0 ? _spSessions[0].id : null;
+      if (_spCurrentId) spSwitch(_spCurrentId);
+      else {
+        const iframe = document.getElementById('chatFrame');
+        if (iframe?.contentWindow) iframe.contentWindow.postMessage({ type: 'clearChat' }, '*');
+      }
+    }
+    spRender();
+    showToast('已删除');
+  } catch(e) { showToast('删除失败', 'error'); }
+}
+
+function spOpenRename(sessionId, currentTitle) {
+  _spRenameTarget = sessionId;
+  const inp = document.getElementById('spRenameInput');
+  inp.value = currentTitle;
+  document.getElementById('spRenameModal').classList.add('show');
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+
+function spCloseRename() {
+  document.getElementById('spRenameModal').classList.remove('show');
+  _spRenameTarget = null;
+}
+
+async function spConfirmRename() {
+  const title = document.getElementById('spRenameInput').value.trim();
+  if (!title) return;
+  try {
+    const res = await apiFetch(`/chat/sessions/${_spRenameTarget}/rename`, {
+      method: 'PUT',
+      body: JSON.stringify({ title }),
+    });
+    const data = await res.json();
+    const idx = _spSessions.findIndex(s => s.id === _spRenameTarget);
+    if (idx >= 0) _spSessions[idx] = data.session;
+    spRender();
+    // 通知 iframe 更新标题
+    const iframe = document.getElementById('chatFrame');
+    if (_spRenameTarget === _spCurrentId && iframe?.contentWindow) {
+      iframe.contentWindow.postMessage({ type: 'updateTitle', title }, '*');
+    }
+    showToast('已重命名');
+  } catch(e) { showToast('重命名失败', 'error'); }
+  spCloseRename();
+}
+
+function spEscHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function spEsc(s) {
+  return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('spRenameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') spConfirmRename();
+    if (e.key === 'Escape') spCloseRename();
+  });
+});
+
+function openPage(navEl) {
+  const pageKey = navEl.dataset.page;
+  if (!pageKey) return;
+  if (!openTabs.includes(pageKey)) {
+    openTabs.push(pageKey);
+  }
+  activateTab(pageKey);
+}
+
+function closeTab(e, pageKey) {
+  e.stopPropagation();
+  const idx = openTabs.indexOf(pageKey);
+  if (idx === -1) return;
+  openTabs.splice(idx, 1);
+
+  // 清空 frame src（节省内存）
+  const cfg = PAGE_CONFIG[pageKey];
+  if (cfg) {
+    const frame = document.getElementById(cfg.frameId);
+    if (frame) { frame.setAttribute('data-src', frame.src); frame.src = ''; }
+  }
+
+  if (openTabs.length === 0) {
+    activeTab = '';
+    document.querySelectorAll('.page-frame').forEach(f => f.classList.remove('active'));
+    document.getElementById('welcomePage').classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('topbarTitle').textContent = '欢迎';
+    renderTabs();
+  } else {
+    const newActive = openTabs[Math.min(idx, openTabs.length - 1)];
+    activateTab(newActive);
+  }
+}
+
+function refreshCurrentTab() {
+  const cfg = PAGE_CONFIG[activeTab];
+  if (!cfg) return;
+  if (cfg.isDiv) {
+    if (activeTab === 'health') loadHealth();
+    return;
+  }
+  const frame = document.getElementById(cfg.frameId);
+  if (frame && frame.src) frame.contentWindow?.location.reload();
+}
+
+async function loadHealth() {
+  const token = localStorage.getItem('ai_token');
+  try {
+    const res = await fetch('/health', { headers: { 'Authorization': `Bearer ${token}` } });
+    if (res.status === 401) { handleUnauthorized(); return; }
+    const d = await res.json();
+
+    // 状态
+    const statusEl = document.getElementById('h-status');
+    if (d.status === 'healthy') {
+      statusEl.textContent = '✅ 正常运行';
+      statusEl.style.color = '#10b981';
+    } else {
+      statusEl.textContent = '⚠️ ' + d.status;
+      statusEl.style.color = '#f59e0b';
+    }
+
+    // RPA 统计
+    const rpa = d.rpa_stats || {};
+    const rate = typeof rpa.success_rate === 'number' ? (rpa.success_rate * 100).toFixed(1) + '%' : '--';
+    document.getElementById('h-rpa-queue').textContent = rpa.queue_size ?? '--';
+    document.getElementById('h-rpa-running').textContent = rpa.running_count ?? '--';
+    document.getElementById('h-rpa-rate').textContent = rate;
+    document.getElementById('h-rpa-done').textContent = rpa.completed_count ?? '--';
+    document.getElementById('h-rpa-fail').textContent = rpa.failed_count ?? '--';
+    document.getElementById('h-rpa-total').textContent = rpa.total_tasks ?? '--';
+
+    // 模型统计
+    const ms = d.model_stats || {};
+    const msEl = document.getElementById('h-model-stats');
+    const keys = Object.keys(ms);
+    if (!keys.length) {
+      msEl.innerHTML = '<span style="color:#94a3b8">暂无模型调用记录</span>';
+    } else {
+      msEl.innerHTML = keys.map(k => {
+        const m = ms[k];
+        return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f0f4f8">
+          <span style="font-weight:600;color:#1e293b;min-width:80px">${k}</span>
+          <span style="color:#475569">调用 <b>${m.total_calls ?? 0}</b> 次</span>
+          <span style="color:#10b981">成功 <b>${m.success_calls ?? 0}</b></span>
+          <span style="color:#ef4444">失败 <b>${m.failed_calls ?? 0}</b></span>
+          <span style="color:#64748b">均耗时 <b>${m.avg_response_ms ? m.avg_response_ms.toFixed(0) + 'ms' : '--'}</b></span>
+        </div>`;
+      }).join('');
+    }
+  } catch(e) {
+    document.getElementById('h-status').textContent = '❌ 获取失败';
+  }
+}
+
+function handleUnauthorized() {
+  sessionStorage.clear(); localStorage.clear();
+  window.location.href = '/static/login.html';
+}
+
+function logout() {
+  if (!confirm('确认退出登录？')) return;
+  sessionStorage.clear(); localStorage.clear();
+  window.location.href = '/static/login.html';
+}
+
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// 监听 iframe 内消息（如登录过期、导航请求等）
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'unauthorized') {
+    handleUnauthorized();
+  } else if (e.data?.type === 'chatReady') {
+    // chat.html 初始化完成，立即切换到当前选中的会话
+    console.log('[SP] 收到 chatReady, _spCurrentId=', _spCurrentId);
+    const doSwitch = (sid) => {
+      console.log('[SP] doSwitch ->', sid);
+      const iframe = document.getElementById('chatFrame');
+      if (iframe?.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'switchSession', sessionId: sid }, '*');
+      }
+    };
+    if (_spCurrentId) {
+      doSwitch(_spCurrentId);
+    } else {
+      // 会话列表还没加载好，先拉再切换
+      apiFetch('/chat/sessions').then(r => r.json()).then(data => {
+        _spSessions = data.sessions || [];
+        spRender();
+        if (_spSessions.length > 0) {
+          const withMsg = _spSessions.find(s => (s.message_count || 0) > 0);
+          _spCurrentId = (withMsg || _spSessions[0]).id;
+          spRender();
+          doSwitch(_spCurrentId);
+        }
+      }).catch(err => console.warn('chatReady 兜底加载会话失败', err));
+    }
+  } else if (e.data?.type === 'navigate') {
+    const pageKey = e.data.page;
+    if (pageKey && PAGE_CONFIG[pageKey]) {
+      if (!openTabs.includes(pageKey)) openTabs.push(pageKey);
+      activateTab(pageKey);
+    }
+  } else if (e.data?.type === 'toast') {
+    showToast(e.data.msg, e.data.level);
+  } else if (e.data?.type === 'sessionCreated') {
+    // chat iframe 新建了会话 → 插入面板顶部
+    const s = e.data.session;
+    if (s && !_spSessions.find(x => x.id === s.id)) {
+      _spSessions.unshift(s);
+    }
+    _spCurrentId = s.id;
+    spRender();
+  } else if (e.data?.type === 'sessionUpdated') {
+    // 会话标题/消息数更新
+    const s = e.data.session;
+    if (s) {
+      const idx = _spSessions.findIndex(x => x.id === s.id);
+      if (idx >= 0) _spSessions[idx] = s;
+      else _spSessions.unshift(s);
+      _spCurrentId = s.id;
+      spRender();
+    }
+  }
+});
+</script>
+</body>
+</html>

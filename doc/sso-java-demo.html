@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top-AI · Java SSO 单点登录接入文档</title>
+  <style>
+    :root {
+      --primary: #4f6ef7;
+      --primary-light: #eef0ff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --code-bg: #1e1e2e;
+      --code-fg: #cdd6f4;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: #f9fafb;
+      line-height: 1.7;
+    }
+
+    /* ── 顶部导航 ── */
+    header {
+      background: linear-gradient(135deg, #4f6ef7 0%, #7c3aed 100%);
+      color: #fff;
+      padding: 32px 48px;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 6px; }
+    header p  { opacity: .85; font-size: .95rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,.2);
+      border-radius: 20px;
+      padding: 2px 12px;
+      font-size: .75rem;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+
+    /* ── 布局 ── */
+    .container { max-width: 1000px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    /* ── 目录 ── */
+    .toc {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 36px;
+    }
+    .toc h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 12px; }
+    .toc ol { padding-left: 20px; }
+    .toc li { margin: 6px 0; }
+    .toc a  { color: var(--primary); text-decoration: none; font-size: .9rem; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* ── Section ── */
+    section { margin-bottom: 48px; }
+    section h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--primary-light);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px; height: 28px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: .8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    section h3 { font-size: 1rem; font-weight: 600; margin: 20px 0 10px; color: #374151; }
+    section p  { margin-bottom: 12px; font-size: .93rem; color: #374151; }
+
+    /* ── 流程图 ── */
+    .flow-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      overflow-x: auto;
+    }
+    .flow {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      min-width: 700px;
+    }
+    .flow-actor {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .flow-actor .label {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: .82rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .flow-actor .line {
+      width: 2px;
+      background: #d1d5db;
+      flex-grow: 1;
+      min-height: 300px;
+      margin-top: 6px;
+    }
+    .flow-steps {
+      flex: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 40px 0;
+    }
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: .85rem;
+    }
+    .flow-step .arrow {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--primary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .flow-step .arrow .line-h {
+      width: 60px;
+      height: 2px;
+      background: var(--primary);
+      position: relative;
+    }
+    .flow-step .arrow .line-h::after {
+      content: '';
+      position: absolute;
+      right: -1px; top: -4px;
+      border: 5px solid transparent;
+      border-left-color: var(--primary);
+    }
+    .flow-step .desc {
+      background: #f3f4f6;
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: #374151;
+      flex: 1;
+    }
+    .flow-step .tag {
+      font-size: .72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-post  { background: #dbeafe; color: #1d4ed8; }
+    .tag-get   { background: #dcfce7; color: #15803d; }
+    .tag-302   { background: #fef9c3; color: #854d0e; }
+    .tag-auto  { background: #f3e8ff; color: #7e22ce; }
+
+    /* ── 代码块 ── */
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 20px;
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-lang {
+      background: #2d2d3f;
+      color: #888;
+      font-size: .72rem;
+      padding: 6px 16px;
+      font-family: monospace;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .copy-btn {
+      background: none;
+      border: 1px solid #555;
+      color: #aaa;
+      border-radius: 4px;
+      padding: 2px 10px;
+      font-size: .72rem;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .copy-btn:hover { background: #3a3a4f; color: #fff; }
+    .copy-btn.copied { border-color: var(--success); color: var(--success); }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 20px 20px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+      font-size: .85rem;
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    /* ── 内联代码 ── */
+    code {
+      background: #f1f3f9;
+      color: #c026d3;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: .85em;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* ── 表格 ── */
+    .table-wrap { overflow-x: auto; margin: 12px 0 20px; border-radius: var(--radius); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead tr { background: #f9fafb; }
+    th { padding: 10px 16px; text-align: left; font-weight: 600; color: #374151; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #4b5563; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbff; }
+
+    /* ── 提示框 ── */
+    .alert {
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin: 14px 0;
+      font-size: .88rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .alert-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+    .alert-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .alert-info    { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+
+    /* ── HTTP 示例 ── */
+    .http-block {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin: 12px 0 20px;
+    }
+    .http-block .http-header {
+      background: #f9fafb;
+      padding: 8px 16px;
+      font-size: .8rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .http-block pre {
+      background: #fff;
+      color: #1f2937;
+      font-size: .83rem;
+      padding: 14px 16px;
+    }
+    .http-key   { color: #7c3aed; font-weight: 600; }
+    .http-val   { color: #0369a1; }
+    .http-method{ color: #059669; font-weight: 700; }
+    .http-url   { color: #1d4ed8; }
+
+    /* ── 页脚 ── */
+    footer {
+      text-align: center;
+      padding: 32px;
+      font-size: .82rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Top-AI · Java SSO 单点登录接入文档 <span class="badge">v1.0</span></h1>
+  <p>供 Java / Spring Boot 外部系统集成，实现免密跳转 chat.html</p>
+</header>
+
+<div class="container">
+
+  <!-- 目录 -->
+  <nav class="toc">
+    <h3>目录</h3>
+    <ol>
+      <li><a href="#overview">整体流程概览</a></li>
+      <li><a href="#prereq">前置条件</a></li>
+      <li><a href="#dep">Maven 依赖</a></li>
+      <li><a href="#config">配置常量</a></li>
+      <li><a href="#service">SSO Service 核心代码</a></li>
+      <li><a href="#controller">Spring Boot Controller</a></li>
+      <li><a href="#frontend">前端调用示例</a></li>
+      <li><a href="#http">HTTP 请求/响应报文</a></li>
+      <li><a href="#notes">注意事项</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1. 整体流程 -->
+  <section id="overview">
+    <h2><span class="step-num">1</span>整体流程概览</h2>
+    <div class="flow-wrap">
+      <table style="width:100%;border-collapse:collapse;font-size:.87rem;">
+        <thead>
+          <tr style="background:#f3f4f6;">
+            <th style="padding:10px 14px;border:1px solid #e5e7eb;width:60px;">步骤</th>
+            <th style="padding:10px 14px;border:1px solid #e5e7eb;width:100px;">方向</th>
+            <th style="padding:10px 14px;border:1px solid #e5e7eb;">操作</th>
+            <th style="padding:10px 14px;border:1px solid #e5e7eb;width:100px;">执行方</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;text-align:center;font-weight:700;color:#4f6ef7;">①</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;"><span class="tag tag-post">POST</span></td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">Java 后端携带 <code>X-Api-Key</code> + <code>user_id</code> 调用 <code>/auth/sso/ticket</code>，获取一次性 ticket</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">Java 后端</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;text-align:center;font-weight:700;color:#4f6ef7;">②</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;"><span class="tag tag-302">重定向</span></td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">Java 后端将完整 <code>redirect_url</code> 返回给前端，由前端让浏览器跳转（或后端直接 302）</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">前端 / 浏览器</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;text-align:center;font-weight:700;color:#4f6ef7;">③</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;"><span class="tag tag-get">GET</span></td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">浏览器打开 <code>chat.html?ticket=sso_xxx</code>，页面自动调用 <code>/auth/sso/exchange</code> 兑换 JWT Token</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">chat.html</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;text-align:center;font-weight:700;color:#4f6ef7;">④</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;"><span class="tag tag-auto">自动</span></td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">chat.html 将 Token 存入 <code>sessionStorage</code>，完成自动登录，无需用户输入密码</td>
+            <td style="padding:10px 14px;border:1px solid #e5e7eb;">chat.html</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-info">
+      <span class="alert-icon">ℹ️</span>
+      <div>
+        <strong>ticket 安全特性：</strong>有效期 <strong>60 秒</strong>，仅可使用 <strong>一次</strong>（兑换后立即销毁）；
+        服务重启后内存中所有 ticket 自动失效。<code>X-Api-Key</code> 必须保存在 Java 后端，<strong>绝不能暴露给浏览器</strong>。
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 前置条件 -->
+  <section id="prereq">
+    <h2><span class="step-num">2</span>前置条件</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>条件</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>Top-AI 服务已部署</td><td>确认 <code>http://your-server:8001</code> 可正常访问</td></tr>
+          <tr><td>已生成租户 Open API Key</td><td>平台管理员在「租户管理 → API Key 管理」中生成，格式 <code>tap_xxx...</code></td></tr>
+          <tr><td>已知目标用户的 <code>user_id</code></td><td>即 <code>sys_user.user_id</code>（UUID格式），可通过 <code>GET /auth/open/users</code> 接口查询</td></tr>
+          <tr><td>Java 17+</td><td>示例代码使用匿名类语法，Java 8 可参考调整</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>如何获取用户的 user_id</h3>
+    <p>调用以下接口可查询租户下所有用户及其 <code>user_id</code>：</p>
+    <div class="http-block">
+      <div class="http-header">HTTP 请求示例</div>
+      <pre><span class="http-method">GET</span> <span class="http-url">http://your-server:8001/auth/open/users?tenant_id=default&amp;include_disabled=false</span>
+<span class="http-key">X-Api-Key:</span> <span class="http-val">tap_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></pre>
+    </div>
+    <div class="http-block">
+      <div class="http-header">响应示例</div>
+      <pre>{
+  "tenant_id": "default",
+  "total": 2,
+  "users": [
+    {
+      "user_id": "00000000-0000-0000-0000-000000000003",
+      "username": "test",
+      "display_name": "测试用户",
+      "role": "user",
+      "enabled": true
+    }
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <!-- 3. Maven 依赖 -->
+  <section id="dep">
+    <h2><span class="step-num">3</span>Maven 依赖</h2>
+    <div class="code-wrap">
+      <div class="code-lang">xml — pom.xml <button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+      <pre><code>&lt;dependencies&gt;
+    &lt;!-- HTTP 客户端 --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.squareup.okhttp3&lt;/groupId&gt;
+        &lt;artifactId&gt;okhttp&lt;/artifactId&gt;
+        &lt;version&gt;4.12.0&lt;/version&gt;
+    &lt;/dependency&gt;
+
+    &lt;!-- JSON 序列化 --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.fasterxml.jackson.core&lt;/groupId&gt;
+        &lt;artifactId&gt;jackson-databind&lt;/artifactId&gt;
+        &lt;version&gt;2.17.0&lt;/version&gt;
+    &lt;/dependency&gt;
+
+    &lt;!-- Spring Boot（已有则无需重复添加）--&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+    </div>
+  </section>
+
+  <!-- 4. 配置常量 -->
+  <section id="config">
+    <h2><span class="step-num">4</span>配置常量</h2>
+    <p>建议将以下配置放入 <code>application.yml</code> 或环境变量，不要硬编码到代码中。</p>
+    <div class="code-wrap">
+      <div class="code-lang">java — TopAiConfig.java <button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+      <pre><code>public class TopAiConfig {
+    /** top-ai 服务地址（不含尾部斜杠） */
+    public static final String BASE_URL   = "http://your-server:8001";
+
+    /** 租户ID */
+    public static final String TENANT_ID  = "default";
+
+    /** 租户 Open API Key（平台管理员生成，格式 tap_xxx） */
+    public static final String API_KEY    = "tap_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+}</code></pre>
+    </div>
+    <div class="alert alert-warning">
+      <span class="alert-icon">⚠️</span>
+      <div><code>API_KEY</code> 属于敏感凭据，请通过环境变量或配置中心注入，<strong>不要提交到代码仓库</strong>。</div>
+    </div>
+  </section>
+
+  <!-- 5. SSO Service -->
+  <section id="service">
+    <h2><span class="step-num">5</span>SSO Service 核心代码</h2>
+    <div class="code-wrap">
+      <div class="code-lang">java — TopAiSsoService.java <button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+      <pre><code>import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import okhttp3.*;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+public class TopAiSsoService {
+
+    private static final OkHttpClient HTTP   = new OkHttpClient();
+    private static final ObjectMapper  MAPPER = new ObjectMapper();
+    private static final MediaType     JSON   = MediaType.get("application/json; charset=utf-8");
+
+    /**
+     * 生成 SSO 跳转链接（后端调用，不暴露给浏览器）
+     *
+     * @param userId    sys_user.user_id（UUID），传 null 或空串则取租户第一个启用用户
+     * @param targetUrl 目标页面，传 null 则默认 /static/chat.html
+     * @return 完整跳转 URL，让浏览器访问即可免密登录
+     */
+    public static String buildSsoRedirectUrl(String userId, String targetUrl) throws IOException {
+
+        // ── 构造请求 Body ──────────────────────────────────────────────
+        Map&lt;String, String&gt; bodyMap = new HashMap&lt;&gt;();
+        if (userId != null &amp;&amp; !userId.isBlank()) {
+            bodyMap.put("user_id", userId);
+        }
+        if (targetUrl != null &amp;&amp; !targetUrl.isBlank()) {
+            bodyMap.put("target_url", targetUrl);
+        }
+        String bodyJson = MAPPER.writeValueAsString(bodyMap);
+
+        // ── 发起 POST 请求 ─────────────────────────────────────────────
+        String url = TopAiConfig.BASE_URL
+                + "/auth/sso/ticket"
+                + "?tenant_id=" + TopAiConfig.TENANT_ID;
+
+        Request request = new Request.Builder()
+                .url(url)
+                .addHeader("X-Api-Key", TopAiConfig.API_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(RequestBody.create(bodyJson, JSON))
+                .build();
+
+        try (Response response = HTTP.newCall(request).execute()) {
+            String respBody = response.body().string();
+
+            if (!response.isSuccessful()) {
+                throw new IOException(
+                    "SSO ticket 申请失败 [HTTP " + response.code() + "]: " + respBody
+                );
+            }
+
+            // ── 解析返回值 ────────────────────────────────────────────
+            JsonNode json        = MAPPER.readTree(respBody);
+            String   redirectUrl = json.get("redirect_url").asText();  // 相对路径
+
+            // 拼接完整 URL（redirect_url 是相对路径，需加域名前缀）
+            return TopAiConfig.BASE_URL + redirectUrl;
+        }
+    }
+}</code></pre>
+    </div>
+  </section>
+
+  <!-- 6. Controller -->
+  <section id="controller">
+    <h2><span class="step-num">6</span>Spring Boot Controller</h2>
+    <div class="code-wrap">
+      <div class="code-lang">java — ChatSsoController.java <button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+      <pre><code>import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/chat")
+public class ChatSsoController {
+
+    /**
+     * 方案 A（推荐）：返回跳转 URL，由前端 JS 控制跳转
+     *
+     * GET /api/chat/sso-url?userId=00000000-0000-0000-0000-000000000003
+     */
+    @GetMapping("/sso-url")
+    public ResponseEntity&lt;?&gt; getSsoUrl(
+            @RequestParam(required = false) String userId) {
+        try {
+            String redirectUrl = TopAiSsoService.buildSsoRedirectUrl(userId, null);
+            return ResponseEntity.ok(Map.of("url", redirectUrl));
+        } catch (Exception e) {
+            return ResponseEntity.status(500)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 方案 B：后端直接 302 重定向（传统 MVC 场景）
+     *
+     * GET /api/chat/sso-redirect?userId=00000000-0000-0000-0000-000000000003
+     */
+    @GetMapping("/sso-redirect")
+    public ResponseEntity&lt;Void&gt; ssoRedirect(
+            @RequestParam(required = false) String userId) {
+        try {
+            String redirectUrl = TopAiSsoService.buildSsoRedirectUrl(userId, null);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setLocation(URI.create(redirectUrl));
+            return new ResponseEntity&lt;&gt;(headers, HttpStatus.FOUND);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).build();
+        }
+    }
+}</code></pre>
+    </div>
+
+    <div class="alert alert-info">
+      <span class="alert-icon">ℹ️</span>
+      <div>
+        <strong>两种方案对比：</strong><br>
+        <strong>方案 A</strong> — 前端获取 URL 后自行决定跳转方式（新标签页、当前页、iframe 等），适合前后端分离项目。<br>
+        <strong>方案 B</strong> — 后端直接 302，浏览器自动跳转，适合传统 MVC 或后端渲染场景。
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 前端调用 -->
+  <section id="frontend">
+    <h2><span class="step-num">7</span>前端调用示例</h2>
+    <p>配合方案 A（Controller 返回 URL）的前端 JavaScript 示例：</p>
+    <div class="code-wrap">
+      <div class="code-lang">javascript <button class="copy-btn" onclick="copyCode(this)">复制</button></div>
+      <pre><code>/**
+ * 打开 AI 对话页（当前用户的 userId 由你的系统提供）
+ * @param {string} userId  sys_user.user_id（UUID格式）
+ */
+async function openAiChat(userId) {
+    try {
+        const res  = await fetch(`/api/chat/sso-url?userId=${encodeURIComponent(userId)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+            console.error('获取 SSO 链接失败:', data.error);
+            alert('打开 AI 对话失败，请稍后重试');
+            return;
+        }
+
+        // 方式①：新标签页打开（推荐）
+        window.open(data.url, '_blank');
+
+        // 方式②：当前页跳转
+        // window.location.href = data.url;
+
+    } catch (err) {
+        console.error('SSO 请求异常:', err);
+    }
+}
+
+// 调用示例（绑定按钮点击）
+document.getElementById('btnOpenChat').addEventListener('click', () => {
+    // 从你的系统中获取当前用户的 userId
+    const userId = window.__currentUser?.userId ?? '';
+    openAiChat(userId);
+});</code></pre>
+    </div>
+  </section>
+
+  <!-- 8. HTTP 报文 -->
+  <section id="http">
+    <h2><span class="step-num">8</span>HTTP 请求 / 响应报文</h2>
+
+    <h3>Step 1 — 申请 ticket（Java 后端 → top-ai）</h3>
+    <div class="http-block">
+      <div class="http-header">Request</div>
+      <pre><span class="http-method">POST</span> <span class="http-url">http://your-server:8001/auth/sso/ticket?tenant_id=default</span>
+<span class="http-key">X-Api-Key:</span>     <span class="http-val">tap_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+<span class="http-key">Content-Type:</span>  <span class="http-val">application/json</span>
+
+{
+  "user_id": "00000000-0000-0000-0000-000000000003",
+  "target_url": "/static/chat.html"
+}</pre>
+    </div>
+    <div class="http-block">
+      <div class="http-header">Response 200 OK</div>
+      <pre>{
+  "ticket":      "sso_a3f9c2d1e8b74a6f9d3c5e7f2a1b8d4c6e9f0a2b...",
+  "redirect_url": "/static/chat.html?ticket=sso_a3f9c2d1e8b74a6f...",
+  "username":    "test",
+  "expires_in":  60,
+  "tip":         "请在 60 秒内让浏览器跳转 redirect_url，ticket 一次性有效"
+}</pre>
+    </div>
+
+    <h3>Step 2 — 浏览器最终访问地址</h3>
+    <div class="http-block">
+      <div class="http-header">浏览器访问（由前端跳转或后端 302）</div>
+      <pre><span class="http-method">GET</span> <span class="http-url">http://your-server:8001/static/chat.html?ticket=sso_a3f9c2d1e8b74a6f...</span></pre>
+    </div>
+
+    <h3>Step 3 — chat.html 自动兑换 token（由页面内部完成，无需干预）</h3>
+    <div class="http-block">
+      <div class="http-header">chat.html 内部自动发起</div>
+      <pre><span class="http-method">GET</span> <span class="http-url">http://your-server:8001/auth/sso/exchange?ticket=sso_a3f9c2d1e8b74a6f...</span></pre>
+    </div>
+    <div class="http-block">
+      <div class="http-header">Response 200 OK</div>
+      <pre>{
+  "access_token":  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type":    "bearer",
+  "expires_in":    86400,
+  "username":      "test",
+  "display_name":  "测试用户",
+  "tenant_id":     "default",
+  "role":          "user"
+}</pre>
+    </div>
+  </section>
+
+  <!-- 9. 注意事项 -->
+  <section id="notes">
+    <h2><span class="step-num">9</span>注意事项</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>事项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>user_id</code> 类型</td>
+            <td>传 <code>sys_user.user_id</code>（UUID 字符串），<strong>不是 username</strong>，避免重名问题</td>
+          </tr>
+          <tr>
+            <td>ticket 有效期</td>
+            <td>仅 <strong>60 秒</strong>，只能使用 <strong>一次</strong>，申请后需立即让浏览器跳转</td>
+          </tr>
+          <tr>
+            <td><code>redirect_url</code> 是相对路径</td>
+            <td>Java 代码中需拼接 <code>BASE_URL</code> 前缀再返回给前端</td>
+          </tr>
+          <tr>
+            <td><code>X-Api-Key</code> 保密</td>
+            <td>只能在 Java 后端使用，<strong>绝不能出现在前端页面或 URL 中</strong></td>
+          </tr>
+          <tr>
+            <td><code>tenant_id</code> 与 Key 一致</td>
+            <td>Key 是租户级别的，<code>tenant_id</code> 与 Key 归属租户必须匹配，否则返回 403</td>
+          </tr>
+          <tr>
+            <td>服务重启</td>
+            <td>ticket 存储在内存，服务重启后所有未兑换的 ticket 自动失效</td>
+          </tr>
+          <tr>
+            <td>用户未指定时</td>
+            <td><code>user_id</code> 留空，系统取该租户下 <code>created_at</code> 最早的启用用户</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-success">
+      <span class="alert-icon">✅</span>
+      <div>
+        <strong>集成完成后的效果：</strong>
+        用户点击你系统中的「AI 助手」按钮 → Java 后端申请 ticket → 浏览器跳转 chat.html → 自动以指定用户身份登录，全程无需用户输入密码。
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Top-AI · Java SSO 接入文档 &nbsp;|&nbsp; 如有问题请联系平台管理员
+</footer>
+
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '已复制 ✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '复制';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>

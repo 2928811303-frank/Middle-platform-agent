@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>平台管理控制台</title>
+<style>
+:root{--primary:#6366f1;--primary-dark:#4f46e5;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--text:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--bg:#f8fafc;--card:#fff;--sidebar-w:220px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);background:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;}
+.sidebar-logo{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.sidebar-logo .logo-icon{font-size:28px;margin-bottom:4px;}
+.sidebar-logo .logo-title{color:#c7d2fe;font-size:14px;font-weight:700;}
+.sidebar-logo .logo-sub{color:rgba(199,210,254,0.55);font-size:11px;margin-top:2px;}
+.nav-section{padding:12px 10px 4px;}
+.nav-label{color:rgba(199,210,254,0.4);font-size:10px;letter-spacing:1px;padding:0 6px 6px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;color:rgba(199,210,254,0.7);font-size:13px;cursor:pointer;transition:all 0.18s;margin-bottom:2px;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:#e0e7ff;}
+.nav-item.active{background:rgba(99,102,241,0.3);color:#e0e7ff;font-weight:600;}
+.nav-item .nav-icon{font-size:16px;flex-shrink:0;}
+.sidebar-bottom{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,0.08);}
+.user-info{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;color:rgba(199,210,254,0.75);font-size:12px;cursor:pointer;transition:all 0.18s;}
+.user-info:hover{background:rgba(255,255,255,0.06);}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:13px;color:white;flex-shrink:0;}
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;}
+.topbar{background:white;border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:90;}
+.page-title{font-size:16px;font-weight:700;color:var(--text);}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 0.18s;}
+.btn-primary{background:var(--primary);color:white;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-outline{background:white;color:var(--text);border:1px solid var(--border);}
+.btn-outline:hover{background:var(--bg);}
+.btn-danger{background:#fef2f2;color:var(--danger);border:1px solid #fecaca;}
+.btn-danger:hover{background:#fee2e2;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.content{padding:24px 28px;flex:1;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-bottom:24px;}
+.stat-card{background:white;border-radius:12px;padding:20px;border:1px solid var(--border);}
+.stat-icon{font-size:28px;margin-bottom:10px;}
+.stat-value{font-size:28px;font-weight:700;}
+.stat-label{color:var(--text-muted);font-size:12px;margin-top:4px;}
+.card{background:white;border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px;}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:14px;font-weight:700;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:var(--bg);padding:10px 16px;text-align:left;font-weight:600;color:var(--text-muted);font-size:12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid #f1f5f9;transition:background 0.12s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f8faff;}
+tbody td{padding:11px 16px;vertical-align:middle;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-green{background:#d1fae5;color:#059669;}
+.badge-red{background:#fee2e2;color:#dc2626;}
+.badge-blue{background:#dbeafe;color:#2563eb;}
+.badge-purple{background:#ede9fe;color:#7c3aed;}
+.badge-yellow{background:#fef3c7;color:#d97706;}
+.badge-gray{background:#f1f5f9;color:#64748b;}
+.agent-icon{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:white;border-radius:16px;width:90%;max-width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.2);}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-size:16px;font-weight:700;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1;}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
+.form-row{margin-bottom:16px;}
+.form-row label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;transition:border 0.18s;background:white;color:var(--text);}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,0.1);}
+.form-row textarea{resize:vertical;min-height:80px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.filter-bar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.filter-bar input,.filter-bar select{padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;background:var(--bg);}
+.page-section{display:none;}
+.page-section.active{display:block;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted);}
+.empty-icon{font-size:48px;margin-bottom:12px;}
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;max-width:340px;animation:slideIn 0.25s ease;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);}
+.toast-success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
+.toast-error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+.toast-info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(99,102,241,0.2);border-top-color:var(--primary);border-radius:50%;animation:sp 0.7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.toggle{position:relative;display:inline-block;width:36px;height:20px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#cbd5e1;border-radius:10px;cursor:pointer;transition:0.2s;}
+.toggle-slider:before{content:'';position:absolute;width:14px;height:14px;background:white;border-radius:50%;top:3px;left:3px;transition:0.2s;}
+.toggle input:checked+.toggle-slider{background:var(--success);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(16px);}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏢</div>
+    <div class="logo-title">平台管理控制台</div>
+    <div class="logo-sub">PLATFORM ADMIN</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">概览</div>
+    <div class="nav-item active" onclick="showPage('stats',this)"><span class="nav-icon">📊</span>数据概览</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">租户管理</div>
+    <div class="nav-item" onclick="showPage('tenants',this)"><span class="nav-icon">🏠</span>租户列表</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">能力目录</div>
+    <div class="nav-item" onclick="showPage('agents',this)"><span class="nav-icon">🤖</span>Agent 目录</div>
+    <div class="nav-item" onclick="showPage('skills',this)"><span class="nav-icon">⚡</span>Skill 目录</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">内容管理</div>
+    <div class="nav-item" onclick="showPage('prompts',this)"><span class="nav-icon">📝</span>提示词库</div>
+    <div class="nav-item" onclick="showPage('knowledge',this)"><span class="nav-icon">📚</span>知识库</div>
+    <div class="nav-item" onclick="showPage('mcp',this)"><span class="nav-icon">🔌</span>MCP 接入</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">系统配置</div>
+    <div class="nav-item" onclick="showPage('models',this)"><span class="nav-icon">🧠</span>模型管理</div>
+    <div class="nav-item" onclick="showPage('industries',this)"><span class="nav-icon">🏭</span>行业配置</div>
+    <div class="nav-item" onclick="showPage('pusers',this)"><span class="nav-icon">👤</span>平台账号</div>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-info" onclick="logout()" title="退出登录">
+      <div class="user-avatar" id="userAvatar">P</div>
+      <div style="flex:1;min-width:0;">
+        <div id="sidebarUsername" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">加载中…</div>
+        <div style="font-size:10px;opacity:0.55;margin-top:2px;">平台超级管理员</div>
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55;flex-shrink:0;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">数据概览</div>
+    <div class="topbar-actions" id="topbarActions"></div>
+  </div>
+  <div class="content">
+
+    <!-- 数据概览 -->
+    <div id="page-stats" class="page-section active">
+      <div class="stats-grid" id="statsGrid"><div class="stat-card"><div class="spin"></div></div></div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">租户概览</span></div>
+        <div id="tenantOverview" style="padding:16px;color:var(--text-muted);font-size:13px;">加载中…</div>
+      </div>
+    </div>
+
+    <!-- 租户列表 -->
+    <div id="page-tenants" class="page-section">
+      <div class="card">
+        <div class="filter-bar">
+          <input type="text" id="tenantSearch" placeholder="搜索租户名称/ID…" oninput="filterTenants()" style="width:220px;">
+          <select id="tenantIndFilter" onchange="filterTenants()"><option value="">全部行业</option></select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>租户ID</th><th>租户名称</th><th>行业</th><th>用户数</th><th>Agent</th><th>Skill</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody id="tenantTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent目录 -->
+    <div id="page-agents" class="page-section">
+      <div class="card">
+        <div class="filter-bar">
+          <input type="text" id="agentSearch" placeholder="搜索Agent…" oninput="filterAgents()" style="width:220px;">
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>图标</th><th>Key</th><th>名称</th><th>描述</th><th>默认模型</th><th>订阅租户</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="agentTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skill目录 -->
+    <div id="page-skills" class="page-section">
+      <div class="card">
+        <div class="filter-bar">
+          <input type="text" id="skillSearch" placeholder="搜索技能…" oninput="filterSkills()" style="width:220px;">
+          <select id="skillIndFilter" onchange="filterSkills()"><option value="">全部行业</option></select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Skill ID</th><th>名称</th><th>行业</th><th>标签</th><th>需RPA</th><th>订阅租户</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="skillTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模型管理 -->
+    <div id="page-models" class="page-section">
+      <div class="card">
+        <div class="table-wrap">
+          <table><thead><tr><th>Key</th><th>标签</th><th>模型名</th><th>API地址</th><th>MaxToken</th><th>温度</th><th>权重</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="modelTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 行业配置 -->
+    <div id="page-industries" class="page-section">
+      <div class="card">
+        <div class="table-wrap">
+          <table><thead><tr><th>行业Key</th><th>行业名称</th><th style="width:200px;min-width:200px;">默认Agent</th><th style="width:260px;min-width:260px;">默认Skill</th><th>排序</th></tr></thead>
+          <tbody id="industryTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 平台账号 -->
+    <div id="page-pusers" class="page-section">
+      <div class="card">
+        <div class="table-wrap">
+          <table><thead><tr><th>用户名</th><th>显示名称</th><th>角色</th><th>状态</th><th>创建时间</th></tr></thead>
+          <tbody id="puserTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提示词库（系统级） -->
+    <div id="page-prompts" class="page-section">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="padding:12px 16px 8px;">
+          <span class="card-title">📝 系统级提示词库</span>
+          <span style="font-size:12px;color:var(--text-muted);">平台全局模板，所有租户只读可引用</span>
+        </div>
+        <iframe id="iframePrompts" src="" style="width:100%;height:calc(100vh - 130px);border:none;display:block;" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <!-- 知识库（平台公共库） -->
+    <div id="page-knowledge" class="page-section">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="padding:12px 16px 8px;">
+          <span class="card-title">📚 公共知识库</span>
+          <span style="font-size:12px;color:var(--text-muted);">平台预置文档，租户知识库查询时自动包含</span>
+        </div>
+        <iframe id="iframeKnowledge" src="" style="width:100%;height:calc(100vh - 130px);border:none;display:block;" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <!-- MCP 接入 -->
+    <div id="page-mcp" class="page-section">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="padding:12px 16px 8px;">
+          <span class="card-title">🔌 MCP 工具接入</span>
+          <span style="font-size:12px;color:var(--text-muted);">平台级 MCP 配置与工具管理</span>
+        </div>
+        <iframe id="iframeMcp" src="" style="width:100%;height:calc(100vh - 130px);border:none;display:block;" allowfullscreen></iframe>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 模态框：新建租户 -->
+<div class="modal-overlay" id="tenantModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ 新建租户</span><button class="modal-close" onclick="closeModal('tenantModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>租户ID（可选，不填则自动生成）</label><input id="tm_id" placeholder="如: company_a"></div>
+      <div class="form-row"><label>租户名称 *</label><input id="tm_name" placeholder="如: XX医药集团"></div>
+      <div class="form-row"><label>行业</label><select id="tm_industry"><option value="通用">通用</option></select></div>
+      <div class="form-row"><label>备注</label><textarea id="tm_remark" placeholder="备注信息…"></textarea></div>
+      <div style="background:#eff6ff;border-radius:8px;padding:12px;font-size:12px;color:#1e40af;">
+        💡 创建后将按所选行业自动初始化 Agent/Skill 订阅，并生成默认管理员账号（密码: admin123）
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('tenantModal')">取消</button>
+      <button class="btn btn-primary" onclick="createTenant()">确认创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：新建/编辑Agent -->
+<div class="modal-overlay" id="agentModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="agentModalTitle">➕ 新增 Agent</span><button class="modal-close" onclick="closeModal('agentModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row"><label>Agent Key *</label><input id="am_key" placeholder="如: pharma_purchase"></div>
+        <div class="form-row"><label>名称 *</label><input id="am_name" placeholder="如: 采购智能体"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>图标（Emoji）</label><input id="am_icon" placeholder="🤖" value="🤖"></div>
+        <div class="form-row"><label>背景色</label><input id="am_color" type="color" value="#f0f0f0" style="height:38px;cursor:pointer;"></div>
+      </div>
+      <div class="form-row"><label>描述</label><textarea id="am_desc" placeholder="Agent 功能描述…"></textarea></div>
+      <div class="form-grid">
+        <div class="form-row"><label>默认模型（可选）</label><input id="am_model" placeholder="如: minimax"></div>
+        <div class="form-row"><label>提示词文件（可选）</label><input id="am_prompt" placeholder="如: purchase.md"></div>
+      </div>
+      <div class="form-row"><label>RAG分类（逗号分隔）</label><input id="am_rag" placeholder="如: regulations,products"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('agentModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveAgent()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：编辑Skill -->
+<div class="modal-overlay" id="skillEditModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">✏️ 编辑 Skill</span><button class="modal-close" onclick="closeModal('skillEditModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="sem_id">
+      <div class="form-row"><label>Skill ID</label><input id="sem_id_display" disabled style="background:var(--bg);color:var(--text-muted)"></div>
+      <div class="form-row"><label>名称 *</label><input id="sem_name" placeholder="如: 库存查询"></div>
+      <div class="form-row"><label>描述</label><textarea id="sem_desc" placeholder="技能描述…"></textarea></div>
+      <div class="form-grid">
+        <div class="form-row"><label>行业</label><select id="sem_industry"><option value="通用">通用</option></select></div>
+        <div class="form-row"><label>标签（逗号分隔）</label><input id="sem_tags" placeholder="如: 查询,库存"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row" style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+          <label class="toggle"><input type="checkbox" id="sem_rpa"><span class="toggle-slider"></span></label>
+          <span style="font-size:13px;">需要 RPA</span>
+        </div>
+        <div class="form-row" style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+          <label class="toggle"><input type="checkbox" id="sem_http"><span class="toggle-slider"></span></label>
+          <span style="font-size:13px;">需要 HTTP</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('skillEditModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveEditSkill()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：新增Skill -->
+<div class="modal-overlay" id="skillModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ 新增内置 Skill</span><button class="modal-close" onclick="closeModal('skillModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row"><label>Skill ID *</label><input id="sm_id" placeholder="如: query_inventory"></div>
+        <div class="form-row"><label>名称 *</label><input id="sm_name" placeholder="如: 库存查询"></div>
+      </div>
+      <div class="form-row"><label>描述</label><textarea id="sm_desc" placeholder="技能描述…"></textarea></div>
+      <div class="form-grid">
+        <div class="form-row"><label>行业</label><select id="sm_industry"><option value="通用">通用</option></select></div>
+        <div class="form-row"><label>标签（逗号分隔）</label><input id="sm_tags" placeholder="如: 查询,库存"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row" style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+          <label class="toggle"><input type="checkbox" id="sm_rpa"><span class="toggle-slider"></span></label>
+          <span style="font-size:13px;">需要 RPA</span>
+        </div>
+        <div class="form-row" style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+          <label class="toggle"><input type="checkbox" id="sm_http"><span class="toggle-slider"></span></label>
+          <span style="font-size:13px;">需要 HTTP</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('skillModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveSkill()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：新建/编辑模型 -->
+<div class="modal-overlay" id="modelModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="modelModalTitle">➕ 新增模型</span><button class="modal-close" onclick="closeModal('modelModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="mm_key_orig">
+      <div class="form-grid">
+        <div class="form-row"><label>模型 Key *</label><input id="mm_key" placeholder="如: gpt4o"></div>
+        <div class="form-row"><label>标签（显示名）</label><input id="mm_label" placeholder="如: GPT-4o 主力"></div>
+      </div>
+      <div class="form-row"><label>模型名（调用名）*</label><input id="mm_model_name" placeholder="如: gpt-4o"></div>
+      <div class="form-row"><label>API 地址</label><input id="mm_api_base" placeholder="https://…"></div>
+      <div class="form-row"><label>API Key（可选）</label><input id="mm_api_key" type="password" placeholder="留空则使用系统默认"></div>
+      <div class="form-grid">
+        <div class="form-row"><label>最大 Token</label><input id="mm_max_tokens" type="number" min="1" placeholder="4096"></div>
+        <div class="form-row"><label>温度 (0-2)</label><input id="mm_temp" type="number" step="0.1" min="0" max="2" placeholder="0.7"></div>
+      </div>
+      <div class="form-row"><label>负载均衡权重</label><input id="mm_weight" type="number" min="0" placeholder="1"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modelModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveModel()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：新建平台账号 -->
+<div class="modal-overlay" id="puserModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ 新建平台管理员</span><button class="modal-close" onclick="closeModal('puserModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>用户名 *</label><input id="pu_username" placeholder="登录用户名"></div>
+      <div class="form-row"><label>密码 *</label><input id="pu_password" type="password" placeholder="初始密码"></div>
+      <div class="form-row"><label>显示名称</label><input id="pu_display" placeholder="展示名称"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('puserModal')">取消</button>
+      <button class="btn btn-primary" onclick="createPlatformUser()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：API Key 管理 -->
+<div class="modal-overlay" id="keyModal">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <span class="modal-title">🔑 API Key 管理 — <span id="keyModalTenantName"></span></span>
+      <button class="modal-close" onclick="closeKeyModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Key 列表区 -->
+      <div id="keyStatusArea" style="margin-bottom:20px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text-muted);">当前 Key 列表</div>
+        <div id="keyList" style="font-size:13px;color:#94a3b8;text-align:center;padding:16px 0;">加载中…</div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin-bottom:16px;">
+      <!-- 重置表单 -->
+      <div id="keyResetForm">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">生成新 Key</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">生成新 Key 后，旧 Key <strong>立即失效</strong>。Key 原始值仅展示一次，请立即保存。</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-row" style="margin-bottom:0;"><label>标签（备注）</label><input id="km_label" placeholder="如：Java对接-生产"></div>
+          <div class="form-row" style="margin-bottom:0;"><label>有效天数（留空=永不过期）</label><input id="km_days" type="number" min="1" placeholder="如：365"></div>
+        </div>
+      </div>
+      <!-- 新 Key 展示区 -->
+      <div id="keyNewResult" style="display:none;margin-top:16px;">
+        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:14px 16px;">
+          <div style="font-size:13px;font-weight:600;color:#15803d;margin-bottom:10px;">✅ Key 已生成，请立即复制保存！</div>
+          <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #86efac;border-radius:6px;padding:10px 12px;cursor:pointer;" onclick="copyNewKey()" title="点击复制完整 Key">
+            <div id="keyNewVal" style="font-family:monospace;font-size:13px;font-weight:700;word-break:break-all;color:#166534;flex:1;user-select:all;"></div>
+            <button class="btn btn-primary btn-sm" id="keyCopyBtn" style="flex-shrink:0;min-width:80px;" onclick="event.stopPropagation();copyNewKey()">📋 复制</button>
+          </div>
+          <div style="font-size:12px;color:#b45309;margin-top:10px;" id="keyNewExpires"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="keyRevokeBtn" onclick="doRevokeKey()" style="margin-right:auto;">撤销全部 Key</button>
+      <button class="btn btn-outline" onclick="closeKeyModal()">关闭</button>
+      <button class="btn btn-primary" id="keyGenBtn" onclick="doResetKey()">⟳ 生成新 Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='';let _token='';let _allTenants=[],_allAgents=[],_allSkills=[];let _editAgentKey=null,_editModelKey=null;
+
+// ── Session管理：使用sessionStorage（关闭浏览器自动失效）──
+function getToken(){
+  // 优先从sessionStorage读（关闭浏览器自动清除），再兼容localStorage（已登录的旧session）
+  let t = sessionStorage.getItem('ai_token') || localStorage.getItem('ai_token');
+  // 若从localStorage读到，迁移到sessionStorage并清除localStorage
+  if(!sessionStorage.getItem('ai_token') && localStorage.getItem('ai_token')){
+    sessionStorage.setItem('ai_token', localStorage.getItem('ai_token'));
+    sessionStorage.setItem('ai_role', localStorage.getItem('ai_role')||'');
+    sessionStorage.setItem('ai_username', localStorage.getItem('ai_username')||'');
+    localStorage.removeItem('ai_token');
+  }
+  return t||'';
+}
+
+async function init(){
+  _token = getToken();
+  if(!_token){location.href='/static/login.html';return;}
+  // 校验token有效性
+  try{
+    const me=await apiFetch('/auth/me');
+    const name=me.display_name||me.username||'Admin';
+    document.getElementById('sidebarUsername').textContent=name;
+    document.getElementById('userAvatar').textContent=name[0].toUpperCase();
+    if(me.role!=='platform_admin'){toast('无平台管理权限，正在跳转…','error');setTimeout(()=>location.href='/static/tenant_admin.html',1500);return;}
+  }catch(e){sessionStorage.clear();location.href='/static/login.html';return;}
+  loadStats();
+}
+
+async function apiFetch(path,opts={}){
+  const res=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json','Authorization':`Bearer ${_token}`,...(opts.headers||{})}});
+  if(res.status===401){sessionStorage.clear();localStorage.clear();location.href='/static/login.html';return;}
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.detail||`HTTP ${res.status}`);
+  return data;
+}
+
+function toast(msg,type='success'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className=`toast toast-${type}`;
+  t.innerHTML=`<span>${{success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'}[type]||'ℹ️'}</span><span>${msg}</span>`;
+  c.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+const pageTitles={stats:'数据概览',tenants:'租户列表',agents:'Agent 目录',skills:'Skill 目录',models:'模型管理',industries:'行业配置',pusers:'平台账号',prompts:'提示词库',knowledge:'知识库',mcp:'MCP 接入'};
+const pageActions={
+  tenants:`<button class="btn btn-primary" onclick="openModal('tenantModal');loadIndustriesForForm()">➕ 新建租户</button>`,
+  agents:`<button class="btn btn-primary" onclick="openCreateAgentModal()">➕ 新增 Agent</button>`,
+  skills:`<button class="btn btn-primary" onclick="openModal('skillModal');loadIndustriesForForm()">➕ 新增 Skill</button>`,
+  models:`<button class="btn btn-primary" onclick="openCreateModelModal()">➕ 新增模型</button>`,
+  pusers:`<button class="btn btn-primary" onclick="openModal('puserModal')">➕ 新建账号</button>`,
+};
+const loaders={stats:loadStats,tenants:loadTenants,agents:loadAgents,skills:loadSkills,models:loadModels,industries:loadIndustries,pusers:loadPlatformUsers,prompts:loadIframePrompts,knowledge:loadIframeKnowledge,mcp:loadIframeMcp};
+
+function loadIframePrompts(){
+  const f=document.getElementById('iframePrompts');
+  if(!f.src||f.src==='about:blank'||!f.src.includes('prompts'))f.src='/static/platform_prompts.html?token='+encodeURIComponent(_token);
+}
+function loadIframeKnowledge(){
+  const f=document.getElementById('iframeKnowledge');
+  if(!f.src||f.src==='about:blank'||!f.src.includes('rag'))f.src='/static/rag.html?mode=platform';
+}
+function loadIframeMcp(){
+  const f=document.getElementById('iframeMcp');
+  if(!f.src||f.src==='about:blank'||!f.src.includes('mcp'))f.src='/static/mcp.html';
+}
+
+function showPage(name,el){
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('pageTitle').textContent=pageTitles[name]||name;
+  document.getElementById('topbarActions').innerHTML=pageActions[name]||'';
+  if(loaders[name])loaders[name]();
+}
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+function logout(){
+  sessionStorage.clear();
+  localStorage.clear();
+  location.href='/static/login.html';
+}
+function fmtDate(s){if(!s)return'-';return s.replace('T',' ').slice(0,16);}
+
+// ── 数据概览 ─────────────────────────────────
+async function loadStats(){
+  try{
+    const d=await apiFetch('/platform/stats');
+    document.getElementById('statsGrid').innerHTML=[
+      {icon:'🏠',v:d.tenant_count,l:'租户总数'},
+      {icon:'🤖',v:d.agent_count,l:'上架Agent'},
+      {icon:'⚡',v:d.skill_count,l:'内置Skill'},
+      {icon:'👥',v:d.user_count,l:'系统用户'},
+      {icon:'💬',v:d.session_count,l:'会话总数'},
+      {icon:'📨',v:d.message_count,l:'消息总数'},
+    ].map(i=>`<div class="stat-card"><div class="stat-icon">${i.icon}</div><div class="stat-value">${(i.v||0).toLocaleString()}</div><div class="stat-label">${i.l}</div></div>`).join('');
+    const td=await apiFetch('/platform/tenants');
+    const list=td.tenants||[];
+    if(!list.length){document.getElementById('tenantOverview').innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted);">暂无租户</div>';return;}
+    document.getElementById('tenantOverview').innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>${['租户名称','行业','用户数','Agent','状态'].map(h=>`<th style="padding:8px 12px;text-align:left;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border);">${h}</th>`).join('')}</tr></thead>
+      <tbody>${list.map(t=>`<tr style="border-bottom:1px solid #f1f5f9;">
+        <td style="padding:8px 12px;font-weight:600;">${t.tenant_name}</td>
+        <td style="padding:8px 12px;"><span class="badge badge-blue">${t.industry}</span></td>
+        <td style="padding:8px 12px;">${t.user_count}</td>
+        <td style="padding:8px 12px;">${t.agent_count}</td>
+        <td style="padding:8px 12px;">${t.enabled?'<span class="badge badge-green">启用</span>':'<span class="badge badge-red">停用</span>'}</td>
+      </tr>`).join('')}</tbody></table>`;
+  }catch(e){toast('加载统计失败:'+e.message,'error');}
+}
+
+// ── 租户管理 ──────────────────────────────────
+async function loadTenants(){
+  try{
+    const d=await apiFetch('/platform/tenants');
+    _allTenants=d.tenants||[];
+    const inds=[...new Set(_allTenants.map(t=>t.industry))];
+    const sel=document.getElementById('tenantIndFilter');
+    sel.innerHTML='<option value="">全部行业</option>'+inds.map(i=>`<option value="${i}">${i}</option>`).join('');
+    renderTenants(_allTenants);
+  }catch(e){toast('加载租户失败:'+e.message,'error');}
+}
+function renderTenants(list){
+  const tb=document.getElementById('tenantTable');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🏠</div><div>暂无租户</div></div></td></tr>`;return;}
+  tb.innerHTML=list.map(t=>`<tr>
+    <td><code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;">${t.tenant_id}</code></td>
+    <td><strong>${t.tenant_name}</strong><div style="font-size:11px;color:var(--text-muted);">${t.remark||''}</div></td>
+    <td><span class="badge badge-blue">${t.industry}</span></td>
+    <td>${t.user_count}</td><td>${t.agent_count}</td><td>${t.skill_count||0}</td>
+    <td>${t.enabled?'<span class="badge badge-green">启用</span>':'<span class="badge badge-red">停用</span>'}</td>
+    <td style="font-size:12px;color:var(--text-muted);">${fmtDate(t.created_at)}</td>
+    <td>
+      <button class="btn btn-outline btn-sm" onclick="openKeyModal('${t.tenant_id}','${t.tenant_name}')">🔑 Key</button>
+      <button class="btn btn-outline btn-sm" style="margin-left:4px" onclick="toggleTenant('${t.tenant_id}',${t.enabled})">${t.enabled?'停用':'启用'}</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="deleteTenant('${t.tenant_id}','${t.tenant_name}')">删除</button>
+    </td>
+  </tr>`).join('');
+}
+function filterTenants(){
+  const q=document.getElementById('tenantSearch').value.toLowerCase();
+  const ind=document.getElementById('tenantIndFilter').value;
+  renderTenants(_allTenants.filter(t=>(t.tenant_name.toLowerCase().includes(q)||t.tenant_id.toLowerCase().includes(q))&&(!ind||t.industry===ind)));
+}
+async function loadIndustriesForForm(){
+  try{
+    const d=await apiFetch('/platform/industries');
+    ['tm_industry','sm_industry'].forEach(id=>{
+      const sel=document.getElementById(id);
+      if(sel)sel.innerHTML=(d.industries||[]).map(i=>`<option value="${i.industry_name}">${i.industry_name}</option>`).join('');
+    });
+  }catch(e){}
+}
+async function createTenant(){
+  const name=document.getElementById('tm_name').value.trim();
+  if(!name){toast('请输入租户名称','error');return;}
+  try{
+    const r=await apiFetch('/platform/tenants',{method:'POST',body:JSON.stringify({
+      tenant_id:document.getElementById('tm_id').value.trim()||undefined,
+      tenant_name:name,
+      industry:document.getElementById('tm_industry').value,
+      remark:document.getElementById('tm_remark').value,
+    })});
+    toast(`租户创建成功！管理员: ${r.admin_username} / ${r.admin_password}`);
+    closeModal('tenantModal');loadTenants();
+  }catch(e){toast('创建失败:'+e.message,'error');}
+}
+async function toggleTenant(id,enabled){
+  try{await apiFetch(`/platform/tenants/${id}`,{method:'PUT',body:JSON.stringify({enabled:!enabled})});toast('操作成功');loadTenants();}
+  catch(e){toast('操作失败:'+e.message,'error');}
+}
+async function deleteTenant(id,name){
+  if(!confirm(`确认删除租户【${name}】？`))return;
+  try{await apiFetch(`/platform/tenants/${id}`,{method:'DELETE'});toast('租户已删除');loadTenants();}
+  catch(e){toast('删除失败:'+e.message,'error');}
+}
+
+// ── Agent目录 ─────────────────────────────────
+async function loadAgents(){
+  try{const d=await apiFetch('/platform/agents');_allAgents=d.agents||[];renderAgents(_allAgents);}
+  catch(e){toast('加载Agent失败:'+e.message,'error');}
+}
+function renderAgents(list){
+  const tb=document.getElementById('agentTable');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🤖</div><div>暂无Agent</div></div></td></tr>`;return;}
+  tb.innerHTML=list.map(a=>`<tr>
+    <td><div class="agent-icon" style="background:${a.color}">${a.icon}</div></td>
+    <td><code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;">${a.agent_key}</code></td>
+    <td><strong>${a.agent_name}</strong></td>
+    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);">${a.description||''}</td>
+    <td><span class="badge badge-purple">${a.default_model||'自动'}</span></td>
+    <td><span class="badge badge-blue">${a.subscribed_tenants} 家</span></td>
+    <td>${a.enabled?'<span class="badge badge-green">已上架</span>':'<span class="badge badge-gray">已下架</span>'}</td>
+    <td>
+      <button class="btn btn-outline btn-sm" onclick='openEditAgentModal(${JSON.stringify(a)})'>编辑</button>
+      <button class="btn btn-outline btn-sm" style="margin-left:4px" onclick="toggleAgent('${a.agent_key}',${a.enabled})">${a.enabled?'下架':'上架'}</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="deleteAgent('${a.agent_key}','${a.agent_name}')">删除</button>
+    </td>
+  </tr>`).join('');
+}
+function filterAgents(){
+  const q=document.getElementById('agentSearch').value.toLowerCase();
+  renderAgents(_allAgents.filter(a=>a.agent_name.toLowerCase().includes(q)||a.agent_key.toLowerCase().includes(q)));
+}
+function openCreateAgentModal(){
+  _editAgentKey=null;
+  document.getElementById('agentModalTitle').textContent='➕ 新增 Agent';
+  document.getElementById('am_key').disabled=false;
+  ['am_key','am_name','am_desc','am_model','am_prompt','am_rag'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('am_icon').value='🤖';document.getElementById('am_color').value='#f0f0f0';
+  openModal('agentModal');
+}
+function openEditAgentModal(a){
+  _editAgentKey=a.agent_key;
+  document.getElementById('agentModalTitle').textContent='✏️ 编辑 Agent';
+  document.getElementById('am_key').value=a.agent_key;document.getElementById('am_key').disabled=true;
+  document.getElementById('am_name').value=a.agent_name;
+  document.getElementById('am_icon').value=a.icon||'🤖';
+  document.getElementById('am_color').value=a.color||'#f0f0f0';
+  document.getElementById('am_desc').value=a.description||'';
+  document.getElementById('am_model').value=a.default_model||'';
+  document.getElementById('am_prompt').value=a.prompt_file||'';
+  document.getElementById('am_rag').value=a.rag_categories||'';
+  openModal('agentModal');
+}
+async function saveAgent(){
+  const key=document.getElementById('am_key').value.trim();
+  const name=document.getElementById('am_name').value.trim();
+  if(!key||!name){toast('Key和名称不能为空','error');return;}
+  const body={agent_key:key,agent_name:name,icon:document.getElementById('am_icon').value||'🤖',color:document.getElementById('am_color').value||'#f0f0f0',description:document.getElementById('am_desc').value,default_model:document.getElementById('am_model').value||undefined,prompt_file:document.getElementById('am_prompt').value||undefined,rag_categories:document.getElementById('am_rag').value||undefined};
+  try{
+    if(_editAgentKey)await apiFetch(`/platform/agents/${_editAgentKey}`,{method:'PUT',body:JSON.stringify(body)});
+    else await apiFetch('/platform/agents',{method:'POST',body:JSON.stringify(body)});
+    toast('Agent 保存成功');document.getElementById('am_key').disabled=false;
+    closeModal('agentModal');loadAgents();
+  }catch(e){toast('保存失败:'+e.message,'error');}
+}
+async function toggleAgent(key,enabled){
+  try{await apiFetch(`/platform/agents/${key}`,{method:'PUT',body:JSON.stringify({enabled:!enabled})});toast('操作成功');loadAgents();}
+  catch(e){toast('操作失败:'+e.message,'error');}
+}
+async function deleteAgent(key,name){
+  if(!confirm(`确认删除 Agent【${name}】？`))return;
+  try{await apiFetch(`/platform/agents/${key}`,{method:'DELETE'});toast('已删除');loadAgents();}
+  catch(e){toast('删除失败:'+e.message,'error');}
+}
+
+// ── Skill目录 ─────────────────────────────────
+async function loadSkills(){
+  try{const d=await apiFetch('/platform/skills');_allSkills=d.skills||[];
+    const inds=[...new Set(_allSkills.map(s=>s.industry).filter(Boolean))];
+    const sel=document.getElementById('skillIndFilter');
+    sel.innerHTML='<option value="">全部行业</option>'+inds.map(i=>`<option value="${i}">${i}</option>`).join('');
+    renderSkills(_allSkills);
+  }catch(e){toast('加载Skill失败:'+e.message,'error');}
+}
+function renderSkills(list){
+  const tb=document.getElementById('skillTable');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">⚡</div><div>暂无Skill</div></div></td></tr>`;return;}
+  tb.innerHTML=list.map(s=>`<tr>
+    <td><code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;">${s.skill_id}</code></td>
+    <td><strong>${s.name}</strong></td>
+    <td><span class="badge badge-blue">${s.industry||'通用'}</span></td>
+    <td style="color:var(--text-muted);font-size:12px;">${(s.tags||'').split(',').filter(Boolean).map(t=>`<span class="badge badge-gray">${t}</span>`).join(' ')}</td>
+    <td>${s.requires_rpa?'<span class="badge badge-yellow">是</span>':'-'}</td>
+    <td><span class="badge badge-blue">${s.subscribed_tenants||0} 家</span></td>
+    <td>${s.enabled?'<span class="badge badge-green">启用</span>':'<span class="badge badge-gray">停用</span>'}</td>
+    <td>
+      <button class="btn btn-outline btn-sm" onclick="openEditSkillModal('${s.skill_id}')">编辑</button>
+      <button class="btn btn-outline btn-sm" style="margin-left:4px" onclick="toggleSkill('${s.skill_id}',${s.enabled})">${s.enabled?'停用':'启用'}</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="deleteSkill('${s.skill_id}','${s.name}')">删除</button>
+    </td>
+  </tr>`).join('');
+}
+function filterSkills(){
+  const q=document.getElementById('skillSearch').value.toLowerCase();
+  const ind=document.getElementById('skillIndFilter').value;
+  renderSkills(_allSkills.filter(s=>(s.name.toLowerCase().includes(q)||s.skill_id.toLowerCase().includes(q))&&(!ind||s.industry===ind)));
+}
+async function saveSkill(){
+  const id=document.getElementById('sm_id').value.trim();
+  const name=document.getElementById('sm_name').value.trim();
+  if(!id||!name){toast('ID和名称不能为空','error');return;}
+  try{
+    await apiFetch('/platform/skills',{method:'POST',body:JSON.stringify({skill_id:id,name,description:document.getElementById('sm_desc').value,industry:document.getElementById('sm_industry').value,tags:document.getElementById('sm_tags').value,requires_rpa:document.getElementById('sm_rpa').checked,requires_http:document.getElementById('sm_http').checked})});
+    toast('Skill 添加成功');closeModal('skillModal');loadSkills();
+  }catch(e){toast('保存失败:'+e.message,'error');}
+}
+function openEditSkillModal(skillId){
+  const s=_allSkills.find(x=>x.skill_id===skillId);
+  if(!s)return;
+  document.getElementById('sem_id').value=s.skill_id;
+  document.getElementById('sem_id_display').value=s.skill_id;
+  document.getElementById('sem_name').value=s.name||'';
+  document.getElementById('sem_desc').value=s.description||'';
+  document.getElementById('sem_tags').value=Array.isArray(s.tags)?s.tags.join(','):(s.tags||'');
+  document.getElementById('sem_rpa').checked=!!s.requires_rpa;
+  document.getElementById('sem_http').checked=!!s.requires_http;
+  // 填充行业下拉
+  const sel=document.getElementById('sem_industry');
+  const inds=[...new Set(['通用',..._allSkills.map(x=>x.industry).filter(Boolean)])];
+  sel.innerHTML=inds.map(i=>`<option value="${i}"${i===s.industry?' selected':''}>${i}</option>`).join('');
+  openModal('skillEditModal');
+}
+async function saveEditSkill(){
+  const id=document.getElementById('sem_id').value;
+  const name=document.getElementById('sem_name').value.trim();
+  if(!name){toast('名称不能为空','error');return;}
+  try{
+    await apiFetch(`/platform/skills/${id}`,{method:'PUT',body:JSON.stringify({
+      name,
+      description:document.getElementById('sem_desc').value,
+      industry:document.getElementById('sem_industry').value,
+      tags:document.getElementById('sem_tags').value,
+      requires_rpa:document.getElementById('sem_rpa').checked,
+      requires_http:document.getElementById('sem_http').checked,
+    })});
+    toast('Skill 更新成功');closeModal('skillEditModal');loadSkills();
+  }catch(e){toast('保存失败:'+e.message,'error');}
+}
+async function toggleSkill(id,enabled){
+  try{await apiFetch(`/platform/skills/${id}`,{method:'PUT',body:JSON.stringify({enabled:!enabled})});toast('操作成功');loadSkills();}
+  catch(e){toast('操作失败:'+e.message,'error');}
+}
+async function deleteSkill(id,name){
+  if(!confirm(`确认删除 Skill【${name}】？`))return;
+  try{await apiFetch(`/platform/skills/${id}`,{method:'DELETE'});toast('已删除');loadSkills();}
+  catch(e){toast('删除失败:'+e.message,'error');}
+}
+
+// ── 模型管理 ──────────────────────────────────
+async function loadModels(){
+  try{
+    const d=await apiFetch('/platform/models');
+    const list=d.models||[];
+    document.getElementById('modelTable').innerHTML=list.length?list.map(m=>`<tr>
+      <td><code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;">${m.model_key}</code></td>
+      <td>${m.label||''}</td>
+      <td><span class="badge badge-purple">${m.model_name||''}</span></td>
+      <td style="font-size:12px;color:var(--text-muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.api_base||''}</td>
+      <td>${m.max_tokens||''}</td>
+      <td>${m.temperature}</td>
+      <td>${m.lb_weight||1}</td>
+      <td>${m.enabled?'<span class="badge badge-green">启用</span>':'<span class="badge badge-gray">停用</span>'}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick='openEditModel(${JSON.stringify(m)})'>编辑</button>
+        <button class="btn btn-outline btn-sm" style="margin-left:4px" onclick="toggleModel('${m.model_key}',${m.enabled})">${m.enabled?'停用':'启用'}</button>
+        <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="deleteModel('${m.model_key}','${m.label||m.model_name}')">删除</button>
+      </td>
+    </tr>`).join(''):`<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🧠</div><div>暂无模型</div></div></td></tr>`;
+  }catch(e){toast('加载模型失败:'+e.message,'error');}
+}
+function openCreateModelModal(){
+  _editModelKey=null;
+  document.getElementById('modelModalTitle').textContent='➕ 新增模型';
+  document.getElementById('mm_key').disabled=false;
+  ['mm_key','mm_label','mm_model_name','mm_api_base','mm_api_key','mm_max_tokens','mm_temp','mm_weight'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mm_max_tokens').value='4096';
+  document.getElementById('mm_temp').value='0.7';
+  document.getElementById('mm_weight').value='1';
+  openModal('modelModal');
+}
+function openEditModel(m){
+  _editModelKey=m.model_key;
+  document.getElementById('modelModalTitle').textContent='✏️ 编辑模型配置';
+  document.getElementById('mm_key').value=m.model_key;
+  document.getElementById('mm_key').disabled=true;
+  document.getElementById('mm_label').value=m.label||'';
+  document.getElementById('mm_model_name').value=m.model_name||'';
+  document.getElementById('mm_api_base').value=m.api_base||'';
+  document.getElementById('mm_api_key').value='';
+  document.getElementById('mm_max_tokens').value=m.max_tokens||'';
+  document.getElementById('mm_temp').value=m.temperature||'';
+  document.getElementById('mm_weight').value=m.lb_weight||1;
+  openModal('modelModal');
+}
+async function saveModel(){
+  const key=document.getElementById('mm_key').value.trim();
+  const modelName=document.getElementById('mm_model_name').value.trim();
+  if(!key){toast('模型 Key 不能为空','error');return;}
+  if(!_editModelKey && !modelName){toast('模型名不能为空','error');return;}
+  const body={
+    label:document.getElementById('mm_label').value||undefined,
+    model_name:modelName||undefined,
+    api_base:document.getElementById('mm_api_base').value||undefined,
+    api_key:document.getElementById('mm_api_key').value||undefined,
+    max_tokens:parseInt(document.getElementById('mm_max_tokens').value)||undefined,
+    temperature:parseFloat(document.getElementById('mm_temp').value)||undefined,
+    lb_weight:parseInt(document.getElementById('mm_weight').value)||undefined
+  };
+  try{
+    if(_editModelKey){
+      await apiFetch(`/platform/models/${_editModelKey}`,{method:'PUT',body:JSON.stringify(body)});
+    } else {
+      await apiFetch('/platform/models',{method:'POST',body:JSON.stringify({model_key:key,...body})});
+    }
+    toast('模型已保存');document.getElementById('mm_key').disabled=false;
+    closeModal('modelModal');loadModels();
+  }catch(e){toast('保存失败:'+e.message,'error');}
+}
+async function toggleModel(key,enabled){
+  try{await apiFetch(`/platform/models/${key}`,{method:'PUT',body:JSON.stringify({enabled:!enabled})});toast('操作成功');loadModels();}
+  catch(e){toast('操作失败:'+e.message,'error');}
+}
+async function deleteModel(key,name){
+  if(!confirm(`确认删除模型【${name}】？`))return;
+  try{await apiFetch(`/platform/models/${key}`,{method:'DELETE'});toast('模型已删除');loadModels();}
+  catch(e){toast('删除失败:'+e.message,'error');}
+}
+
+// ── 行业配置 ──────────────────────────────────
+async function loadIndustries(){
+  try{
+    const d=await apiFetch('/platform/industries');
+    const list=d.industries||[];
+    document.getElementById('industryTable').innerHTML=list.length?list.map(i=>`<tr>
+      <td><code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;">${i.industry_key}</code></td>
+      <td><strong>${i.industry_name}</strong></td>
+      <td style="width:200px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-muted);" title="${i.default_agents||''}">${i.default_agents||'-'}</td>
+      <td style="width:260px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-muted);" title="${i.default_skills||''}">${i.default_skills||'-'}</td>
+      <td>${i.sort_order||0}</td>
+    </tr>`).join(''):`<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">🏭</div><div>暂无行业</div></div></td></tr>`;
+  }catch(e){toast('加载行业失败:'+e.message,'error');}
+}
+
+// ── 平台账号 ──────────────────────────────────
+async function loadPlatformUsers(){
+  try{
+    const d=await apiFetch('/platform/users');
+    const list=d.users||[];
+    document.getElementById('puserTable').innerHTML=list.length?list.map(u=>`<tr>
+      <td><strong>${u.username}</strong></td>
+      <td>${u.display_name||u.username}</td>
+      <td><span class="badge badge-purple">${u.role}</span></td>
+      <td>${u.enabled?'<span class="badge badge-green">启用</span>':'<span class="badge badge-gray">停用</span>'}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${fmtDate(u.created_at)}</td>
+    </tr>`).join(''):`<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">👤</div><div>暂无账号</div></div></td></tr>`;
+  }catch(e){toast('加载账号失败:'+e.message,'error');}
+}
+async function createPlatformUser(){
+  const username=document.getElementById('pu_username').value.trim();
+  const password=document.getElementById('pu_password').value;
+  if(!username||!password){toast('用户名和密码不能为空','error');return;}
+  try{
+    await apiFetch('/platform/users',{method:'POST',body:JSON.stringify({username,password,display_name:document.getElementById('pu_display').value||undefined})});
+    toast('平台管理员创建成功');closeModal('puserModal');loadPlatformUsers();
+  }catch(e){toast('创建失败:'+e.message,'error');}
+}
+
+// ── API Key 管理 ──────────────────────────────
+let _keyTenantId = null;
+
+function openKeyModal(tid, tname) {
+  _keyTenantId = tid;
+  document.getElementById('keyModalTenantName').textContent = tname || tid;
+  document.getElementById('km_label').value = '';
+  document.getElementById('km_days').value = '';
+  document.getElementById('keyNewResult').style.display = 'none';
+  document.getElementById('keyNewVal').textContent = '';
+  document.getElementById('keyResetForm').style.display = '';
+  document.getElementById('keyGenBtn').style.display = '';
+  document.getElementById('keyGenBtn').disabled = false;
+  document.getElementById('keyGenBtn').textContent = '⟳ 生成新 Key';
+  document.getElementById('keyModal').classList.add('show');
+  loadKeyStatus(tid);
+}
+
+function closeKeyModal() {
+  document.getElementById('keyModal').classList.remove('show');
+  _keyTenantId = null;
+}
+
+async function loadKeyStatus(tid) {
+  const el = document.getElementById('keyList');
+  el.innerHTML = '<span style="color:#94a3b8">加载中…</span>';
+  try {
+    const d = await apiFetch(`/platform/tenants/${tid}/open-api-key/status`);
+    const keys = d.keys || [];
+    if (!keys.length) {
+      el.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:12px 0;">暂无 API Key，请点击"生成新 Key"</div>';
+      return;
+    }
+    el.innerHTML = keys.map(k => {
+      const statusLabel = { active:'有效', revoked:'已撤销', expired:'已过期' };
+      const statusCls = { active:'badge-green', revoked:'badge-red', expired:'badge-yellow' };
+      let expiresTxt = '永不过期';
+      let expiresStyle = 'color:#64748b';
+      if (k.expires_at) {
+        const expDate = new Date(k.expires_at);
+        const diffDays = Math.ceil((expDate - new Date()) / 86400000);
+        if (k.status === 'expired' || diffDays <= 0) {
+          expiresTxt = `已过期（${k.expires_at.substring(0,10)}）`;
+          expiresStyle = 'color:#dc2626;font-weight:600';
+        } else if (diffDays <= 7) {
+          expiresTxt = `⚠️ 即将到期：${k.expires_at.substring(0,10)}（剩余 ${diffDays} 天）`;
+          expiresStyle = 'color:#d97706;font-weight:600';
+        } else {
+          expiresTxt = `到期：${k.expires_at.substring(0,10)}（剩余 ${diffDays} 天）`;
+        }
+      }
+      const lastUsed = k.last_used_at
+        ? `最后使用：${k.last_used_at.substring(0,16).replace('T',' ')}`
+        : '从未使用';
+      const isActive = k.status === 'active';
+      const copyDisabled = !isActive ? 'disabled' : '';
+      const copyStyle = !isActive ? 'style="margin-left:12px;flex-shrink:0;opacity:0.4;cursor:not-allowed;"' : 'style="margin-left:12px;flex-shrink:0;"';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fafbfc;">
+        <div style="flex:1;min-width:0;">
+          <span style="font-family:monospace;font-weight:600;">${k.key_prefix}…</span>
+          ${k.label ? `<span style="font-size:12px;color:#64748b;margin-left:8px;">${k.label}</span>` : ''}
+          <span class="badge ${statusCls[k.status]||'badge-gray'}" style="margin-left:8px;">${statusLabel[k.status]||k.status}</span>
+          <div style="font-size:11px;margin-top:4px;"><span style="${expiresStyle}">${expiresTxt}</span> &nbsp;·&nbsp; <span style="color:#94a3b8">${lastUsed}</span></div>
+        </div>
+        <button class="btn btn-outline btn-sm" id="copyKeyBtn_${k.id}" ${copyDisabled} ${copyStyle} onclick="copyFullKey('${_keyTenantId}', ${k.id}, this)">📋 复制 Key</button>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML = `<div style="color:#dc2626;text-align:center;padding:12px 0;">加载失败：${e.message}</div>`;
+  }
+}
+
+async function doResetKey() {
+  if (!_keyTenantId) return;
+  const label = document.getElementById('km_label').value.trim() || '手动生成';
+  const daysRaw = document.getElementById('km_days').value.trim();
+  const expires_days = daysRaw ? parseInt(daysRaw) : null;
+  if (daysRaw && (isNaN(expires_days) || expires_days < 1)) {
+    toast('有效天数请填写正整数', 'error'); return;
+  }
+  const btn = document.getElementById('keyGenBtn');
+  btn.disabled = true; btn.textContent = '生成中…';
+  try {
+    const d = await apiFetch(`/platform/tenants/${_keyTenantId}/open-api-key`, {
+      method: 'POST',
+      body: JSON.stringify({ label, expires_days })
+    });
+    document.getElementById('keyResetForm').style.display = 'none';
+    btn.style.display = 'none';
+    document.getElementById('keyNewVal').textContent = d.open_api_key;
+    document.getElementById('keyNewExpires').textContent = `⚠️ 此 Key 只展示一次，关闭弹窗后无法再次查看。时效：${d.expires||'永不过期'}`;
+    document.getElementById('keyNewResult').style.display = '';
+    loadKeyStatus(_keyTenantId);
+  } catch(e) {
+    toast('生成失败：' + e.message, 'error');
+    btn.disabled = false; btn.textContent = '⟳ 生成新 Key';
+  }
+}
+
+async function copyFullKey(tenantId, keyId, btn) {
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '获取中…';
+  try {
+    const d = await apiFetch(`/platform/tenants/${tenantId}/open-api-key/${keyId}/reveal`);
+    const val = d.open_api_key;
+    await navigator.clipboard.writeText(val).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = val; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+    btn.textContent = '✅ 已复制';
+    toast('✅ 完整 Key 已复制到剪贴板');
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2000);
+  } catch(e) {
+    toast('复制失败：' + e.message, 'error');
+    btn.textContent = orig;
+    btn.disabled = false;
+  }
+}
+
+function copyNewKey() {
+  const val = document.getElementById('keyNewVal').textContent.trim();
+  if (!val) return;
+  const btn = document.getElementById('keyCopyBtn');
+  navigator.clipboard.writeText(val).then(() => {
+    toast('✅ Key 已复制到剪贴板');
+    if (btn) { btn.textContent = '✅ 已复制'; setTimeout(() => btn.textContent = '📋 复制', 2000); }
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = val; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('✅ Key 已复制到剪贴板');
+    if (btn) { btn.textContent = '✅ 已复制'; setTimeout(() => btn.textContent = '📋 复制', 2000); }
+  });
+}
+
+async function doRevokeKey() {
+  if (!_keyTenantId) return;
+  if (!confirm('确认撤销该租户所有有效 API Key？撤销后接口将立即无法访问！')) return;
+  try {
+    const d = await apiFetch(`/platform/tenants/${_keyTenantId}/open-api-key`, { method: 'DELETE' });
+    toast(`已撤销 ${d.revoked_count || 0} 个 Key`);
+    loadKeyStatus(_keyTenantId);
+  } catch(e) {
+    toast('撤销失败：' + e.message, 'error');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

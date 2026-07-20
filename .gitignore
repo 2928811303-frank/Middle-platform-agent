@@ -1,0 +1,35 @@
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Python build/runtime artifacts
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Runtime data, user content, and generated stores
+data/chroma_db/
+data/messages/
+data/sessions/
+data/uploads/
+data/db_connections.json
+data/datasource.json
+data/users.json
+data/tenants.json
+data/agent_configs.json
+data/models_config.json
+data/operation_config.json
+data/prompt_library.json
+data/documents_meta.json
+
+# Application logs
+logs/

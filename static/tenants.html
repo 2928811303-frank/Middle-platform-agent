@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>租户管理</title>
+<style>
+:root {
+  --primary: #2563eb; --primary-light: #eff6ff; --success: #10b981;
+  --warning: #f59e0b; --danger: #ef4444; --text: #1e293b;
+  --text-muted: #64748b; --border: #e2e8f0; --bg: #f1f5f9;
+  --card: #ffffff; --radius: 12px; --shadow: 0 1px 4px rgba(0,0,0,.07);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:var(--bg); color:var(--text); font-size:14px; }
+
+/* ── 布局 ── */
+.layout { display:flex; height:100vh; overflow:hidden; }
+.sidebar { width:300px; min-width:260px; background:var(--card); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; }
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+/* ── 顶栏 ── */
+.topbar { padding:16px 24px; border-bottom:1px solid var(--border); background:var(--card);
+  display:flex; align-items:center; justify-content:space-between; }
+.topbar h1 { font-size:16px; font-weight:700; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px;
+  border:none; cursor:pointer; font-size:13px; font-weight:500; transition:.15s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:#1d4ed8; }
+.btn-sm { padding:4px 12px; font-size:12px; border-radius:6px; border:1.5px solid var(--border);
+  background:#fff; color:var(--text); cursor:pointer; }
+.btn-sm:hover { border-color:var(--primary); color:var(--primary); }
+.btn-danger-sm { border-color:#fca5a5; color:var(--danger); }
+.btn-danger-sm:hover { background:#fef2f2; border-color:var(--danger); }
+
+/* ── 租户侧栏 ── */
+.sidebar-header { padding:16px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; }
+.sidebar-header h3 { font-size:13px; font-weight:600; color:var(--text-muted); }
+.tenant-list { flex:1; overflow-y:auto; padding:8px; }
+.tenant-item { padding:12px; border-radius:10px; cursor:pointer; margin-bottom:4px;
+  border:1.5px solid transparent; transition:.15s; }
+.tenant-item:hover { background:#f8fafc; }
+.tenant-item.active { background:var(--primary-light); border-color:#bfdbfe; }
+.tenant-name { font-weight:600; font-size:13px; color:var(--text); margin-bottom:3px; }
+.tenant-meta { font-size:11px; color:var(--text-muted); display:flex; gap:8px; }
+.tag { display:inline-flex; align-items:center; padding:2px 8px; border-radius:99px;
+  font-size:11px; font-weight:500; }
+.tag-industry { background:#eff6ff; color:#2563eb; }
+.tag-enabled { background:#f0fdf4; color:#10b981; }
+.tag-disabled { background:#fef2f2; color:#ef4444; }
+
+/* ── 主内容区 ── */
+.content { flex:1; overflow-y:auto; padding:20px 24px; }
+
+/* ── 卡片 ── */
+.card { background:var(--card); border-radius:var(--radius); border:1.5px solid var(--border);
+  box-shadow:var(--shadow); margin-bottom:16px; }
+.card-header { padding:14px 18px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; }
+.card-title { font-size:14px; font-weight:700; }
+.card-body { padding:18px; }
+
+/* ── 表单 ── */
+.form-row { display:grid; gap:14px; margin-bottom:14px; }
+.form-row-2 { grid-template-columns:1fr 1fr; }
+.form-row-3 { grid-template-columns:1fr 1fr 1fr; }
+.form-group label { display:block; font-size:12px; font-weight:600; color:var(--text-muted);
+  margin-bottom:5px; text-transform:uppercase; letter-spacing:.4px; }
+.form-control { width:100%; padding:8px 12px; border:1.5px solid var(--border);
+  border-radius:8px; font-size:13px; color:var(--text); outline:none; transition:.15s; background:#fff; }
+.form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.08); }
+select.form-control { cursor:pointer; }
+textarea.form-control { resize:vertical; min-height:60px; }
+
+/* ── 权限复选框网格 ── */
+.checkbox-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.cb-item { display:flex; align-items:center; gap:6px; padding:5px 10px;
+  border:1.5px solid var(--border); border-radius:7px; cursor:pointer;
+  font-size:12px; transition:.15s; background:#fff; }
+.cb-item:hover { border-color:#93c5fd; background:#f0f9ff; }
+.cb-item input[type=checkbox] { accent-color:var(--primary); width:14px; height:14px; }
+.cb-item.checked { border-color:#bfdbfe; background:var(--primary-light); color:var(--primary); font-weight:500; }
+
+/* ── 用户表格 ── */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+th { padding:10px 14px; font-size:12px; font-weight:600; color:var(--text-muted);
+  text-align:left; border-bottom:1.5px solid var(--border); white-space:nowrap; }
+td { padding:10px 14px; font-size:13px; border-bottom:1px solid #f1f5f9; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:#fafbfc; }
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; }
+.badge-admin { background:#eff6ff; color:#2563eb; }
+.badge-user  { background:#f0fdf4; color:#16a34a; }
+.badge-on    { background:#f0fdf4; color:#10b981; }
+.badge-off   { background:#fef2f2; color:#ef4444; }
+
+/* ── 空态 ── */
+.empty { text-align:center; padding:40px 0; color:var(--text-muted); }
+.empty-icon { font-size:36px; margin-bottom:8px; }
+
+/* ── 弹窗 ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35);
+  z-index:1000; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:#fff; border-radius:16px; padding:28px; width:560px; max-width:95vw;
+  max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.modal h2 { font-size:17px; font-weight:700; margin-bottom:20px; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; padding-top:16px;
+  border-top:1px solid var(--border); }
+.btn-cancel { background:#f1f5f9; color:var(--text); border:none; }
+.btn-cancel:hover { background:#e2e8f0; }
+
+/* ── 分配用户弹窗 ── */
+.assign-list { max-height:280px; overflow-y:auto; border:1.5px solid var(--border);
+  border-radius:8px; margin-top:8px; }
+.assign-item { display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-bottom:1px solid #f1f5f9; }
+.assign-item:last-child { border-bottom:none; }
+.assign-item:hover { background:#f8fafc; }
+
+/* ── Toast ── */
+.toast-wrap { position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+.toast { padding:10px 20px; border-radius:10px; font-size:13px; font-weight:500;
+  box-shadow:0 4px 16px rgba(0,0,0,.15); animation:fadeUp .3s ease; }
+.toast-success { background:#1e293b; color:#fff; }
+.toast-error   { background:#ef4444; color:#fff; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── API Key 卡片 ── */
+.key-row { display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border:1.5px solid var(--border); border-radius:8px;
+  background:#fafbfc; margin-bottom:8px; gap:12px; }
+.key-row:last-child { margin-bottom:0; }
+.key-info { flex:1; min-width:0; }
+.key-prefix { font-family:monospace; font-size:13px; font-weight:600; color:var(--text); }
+.key-label  { font-size:12px; color:var(--text-muted); margin-left:8px; }
+.key-meta   { font-size:11px; color:#94a3b8; margin-top:3px; }
+.badge-active  { background:#f0fdf4; color:#16a34a; }
+.badge-revoked { background:#fef2f2; color:#ef4444; }
+.badge-expired { background:#fef9c3; color:#b45309; }
+.key-actions { display:flex; gap:6px; flex-shrink:0; }
+.key-empty { text-align:center; padding:24px 0; color:var(--text-muted); font-size:13px; }
+
+/* ── Key 弹窗提示框 ── */
+.key-result-box { background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px;
+  padding:14px 16px; margin-bottom:16px; }
+.key-result-box .key-val { font-family:monospace; font-size:13px; font-weight:700;
+  word-break:break-all; color:#15803d; margin:8px 0; }
+.key-result-box .key-warn { font-size:12px; color:#b45309; }
+
+/* 无选中提示 */
+.no-select { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  height:100%; color:var(--text-muted); gap:12px; }
+.no-select-icon { font-size:48px; opacity:.4; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- 左侧租户列表 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h3>公司租户</h3>
+      <button class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="openCreateModal()">+ 新建</button>
+    </div>
+    <div class="tenant-list" id="tenantList">
+      <div class="empty"><div class="empty-icon">🏢</div><p>加载中...</p></div>
+    </div>
+  </div>
+
+  <!-- 右侧详情 -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="topbarTitle">租户管理</h1>
+      <div id="topbarActions" style="display:flex;gap:8px"></div>
+    </div>
+    <div class="content" id="mainContent">
+      <div class="no-select">
+        <div class="no-select-icon">🏢</div>
+        <p>从左侧选择一个租户查看详情</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- 创建/编辑租户弹窗 -->
+<div class="modal-overlay" id="tenantModal">
+  <div class="modal">
+    <h2 id="modalTitle">新建租户</h2>
+    <div class="form-row form-row-2">
+      <div class="form-group">
+        <label>公司名称 *</label>
+        <input class="form-control" id="f-name" placeholder="如：A公司">
+      </div>
+      <div class="form-group">
+        <label>行业</label>
+        <select class="form-control" id="f-industry" onchange="onIndustryChange()">
+          <option value="通用">通用</option>
+          <option value="医药">医药</option>
+          <option value="电商">电商</option>
+          <option value="制造">制造</option>
+          <option value="零售">零售</option>
+          <option value="物流">物流</option>
+          <option value="金融">金融</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>描述</label>
+      <textarea class="form-control" id="f-desc" placeholder="公司简介（可选）"></textarea>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>可用智能体</label>
+      <div class="checkbox-grid" id="f-agents"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>可用功能</label>
+      <div class="checkbox-grid" id="f-features"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('tenantModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveTenant()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重置 API Key 弹窗 -->
+<div class="modal-overlay" id="apiKeyModal">
+  <div class="modal" style="width:480px">
+    <h2>🔑 重置外网 API Key</h2>
+    <div id="apiKeyResult" style="display:none"></div>
+    <div id="apiKeyForm">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">
+        生成新 Key 后，旧 Key 立即失效。<strong>Key 原始值仅展示一次，请立即保存。</strong>
+      </p>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label>标签（备注）</label>
+          <input class="form-control" id="ak-label" placeholder="如：Java对接-生产环境">
+        </div>
+        <div class="form-group">
+          <label>有效天数</label>
+          <input class="form-control" id="ak-expires" type="number" min="1" placeholder="留空=永不过期">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="apiKeyCloseBtn" onclick="closeApiKeyModal()">取消</button>
+      <button class="btn btn-primary" id="apiKeyGenBtn" onclick="doGenerateKey()">生成新 Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分配用户弹窗 -->
+<div class="modal-overlay" id="assignModal">
+  <div class="modal">
+    <h2>分配用户到租户</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+      选择要加入 <strong id="assignTenantName"></strong> 的用户：
+    </p>
+    <div class="assign-list" id="assignList">加载中...</div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('assignModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = (() => {
+  let t = sessionStorage.getItem('ai_token');
+  if (!t) { t = localStorage.getItem('ai_token'); if (t) { sessionStorage.setItem('ai_token', t); localStorage.removeItem('ai_token'); } }
+  if (!t) { try { t = window.parent._AI_TOKEN; } catch(e){} }
+  return t || '';
+})();
+
+const ALL_FEATURES = ['chat','rag','agent','model_config','skills','prompts','rpa'];
+const FEATURE_LABELS = { chat:'AI对话', rag:'知识库', agent:'Agent管理',
+  model_config:'模型配置', skills:'技能库', prompts:'提示词库', rpa:'RPA调度' };
+const ROLE_LABELS = { admin:'管理员', user:'普通用户', sales:'销售', purchase:'采购',
+  finance:'财务', operation:'运营', logistics:'物流', compliance:'合规' };
+
+let _tenants = [];
+let _allUsers = [];
+let _curTenantId = null;
+let _editingId = null;
+let _industryAgents = {};
+let _allAgents = [];
+
+function api(url, opts = {}) {
+  return fetch(url, {
+    ...opts,
+    headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  });
+}
+
+function toast(msg, type = 'success') {
+  const w = document.getElementById('toastWrap');
+  const d = document.createElement('div');
+  d.className = `toast toast-${type}`;
+  d.textContent = msg;
+  w.appendChild(d);
+  setTimeout(() => d.remove(), 2800);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ─── 初始化 ─────────────────────────────────────────────────
+
+async function init() {
+  const [tenantsResp, usersResp, metaResp] = await Promise.all([
+    api('/tenants'),
+    api('/auth/users'),
+    api('/tenants/meta/industries'),
+  ]);
+  const tenantsData = await tenantsResp.json();
+  const usersData   = await usersResp.json();
+  const metaData    = await metaResp.json();
+
+  _tenants     = tenantsData.tenants || [];
+  _allUsers    = usersData.users || [];
+  _industryAgents = metaData.industry_agents || {};
+  _allAgents   = Object.values(_industryAgents).flat()
+                   .filter((v, i, a) => a.indexOf(v) === i); // 去重
+
+  renderTenantList();
+}
+
+// ─── 租户列表 ────────────────────────────────────────────────
+
+function renderTenantList() {
+  const el = document.getElementById('tenantList');
+  if (!_tenants.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🏢</div><p>暂无租户</p></div>';
+    return;
+  }
+  el.innerHTML = _tenants.map(t => `
+    <div class="tenant-item ${t.tenant_id === _curTenantId ? 'active' : ''}"
+         onclick="selectTenant('${t.tenant_id}')">
+      <div class="tenant-name">${escHtml(t.name)}</div>
+      <div class="tenant-meta">
+        <span class="tag tag-industry">${escHtml(t.industry || '通用')}</span>
+        <span class="tag ${t.enabled ? 'tag-enabled' : 'tag-disabled'}">${t.enabled ? '启用' : '禁用'}</span>
+        <span style="color:#94a3b8">${getUserCount(t.tenant_id)}人</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getUserCount(tid) {
+  return _allUsers.filter(u => (u.tenant_id || 'default') === tid).length;
+}
+
+// ─── 选择租户，显示详情 ──────────────────────────────────────
+
+function selectTenant(tid) {
+  _curTenantId = tid;
+  renderTenantList();
+  const t = _tenants.find(x => x.tenant_id === tid);
+  if (!t) return;
+
+  document.getElementById('topbarTitle').textContent = t.name;
+  document.getElementById('topbarActions').innerHTML = `
+    <button class="btn-sm" onclick="openEditModal('${tid}')">✏️ 编辑</button>
+    <button class="btn-sm" onclick="openAssignModal('${tid}')">👤 分配用户</button>
+    <button class="btn-sm" onclick="openApiKeyModal('${tid}')">🔑 API Key</button>
+    <button class="btn-sm" onclick="toggleEnabled('${tid}', ${!t.enabled})">
+      ${t.enabled ? '⏸ 禁用' : '▶ 启用'}
+    </button>
+    ${tid !== 'default' ? `<button class="btn-sm btn-danger-sm" onclick="deleteTenant('${tid}')">🗑 删除</button>` : ''}
+  `;
+
+  const tenantUsers = _allUsers.filter(u => (u.tenant_id || 'default') === tid);
+  const allowedAgents = (t.allowed_agents || []).join('、') || '—';
+  const allowedFeatures = (t.allowed_features || []).map(f => FEATURE_LABELS[f] || f).join('、') || '—';
+
+  document.getElementById('mainContent').innerHTML = `
+    <!-- 基本信息 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 基本信息</span>
+        <span class="tag tag-industry">${escHtml(t.industry || '通用')}</span>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">租户ID</div>
+            <code style="background:#f1f5f9;padding:2px 8px;border-radius:5px;font-size:13px">${escHtml(t.tenant_id)}</code></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">公司名称</div>
+            <span style="font-weight:600">${escHtml(t.name)}</span></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">状态</div>
+            <span class="badge ${t.enabled ? 'badge-on' : 'badge-off'}">${t.enabled ? '启用' : '禁用'}</span></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">创建时间</div>
+            <span>${t.created_at ? t.created_at.substring(0,10) : '—'}</span></div>
+          ${t.description ? `<div style="grid-column:1/-1"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">描述</div>
+            <span>${escHtml(t.description)}</span></div>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <!-- 权限配置 -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">⚡ 权限配置</span></div>
+      <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">可用智能体</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${(t.allowed_agents || []).map(a =>
+              `<span class="tag" style="background:#f0f4ff;color:#4f46e5">${escHtml(a)}</span>`
+            ).join('') || '<span style="color:var(--text-muted)">—</span>'}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">可用功能模块</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${(t.allowed_features || []).map(f =>
+              `<span class="tag" style="background:#fefce8;color:#b45309">${FEATURE_LABELS[f] || f}</span>`
+            ).join('') || '<span style="color:var(--text-muted)">—</span>'}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 用户列表 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👥 租户用户（${tenantUsers.length}人）</span>
+        <button class="btn-sm" onclick="openAssignModal('${tid}')">+ 分配用户</button>
+      </div>
+      <div class="card-body" style="padding:0">
+        ${tenantUsers.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>用户名</th><th>显示名</th><th>系统角色</th><th>业务角色</th><th>状态</th><th>操作</th>
+            </tr></thead>
+            <tbody>
+              ${tenantUsers.map(u => `
+              <tr>
+                <td><code style="font-size:12px">${escHtml(u.username)}</code></td>
+                <td>${escHtml(u.display_name || u.username)}</td>
+                <td><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role === 'admin' ? '管理员' : '普通用户'}</span></td>
+                <td><span style="font-size:12px;color:var(--text-muted)">${ROLE_LABELS[u.role_ext] || u.role_ext || '—'}</span></td>
+                <td><span class="badge ${u.enabled ? 'badge-on' : 'badge-off'}">${u.enabled ? '正常' : '禁用'}</span></td>
+                <td>
+                  ${tid !== 'default' ? `<button class="btn-sm btn-danger-sm" onclick="removeUser('${tid}','${u.username}')">移出</button>` : ''}
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        ` : `<div class="empty"><div class="empty-icon">👥</div><p>暂无用户，点击"分配用户"添加</p></div>`}
+      </div>
+    </div>
+
+    <!-- API Key 管理 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔑 外网 API Key</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn-sm" onclick="openApiKeyModal('${tid}')">⟳ 重置 Key</button>
+          <button class="btn-sm btn-danger-sm" onclick="revokeApiKey('${tid}')">撤销全部</button>
+        </div>
+      </div>
+      <div class="card-body" id="apiKeyCard-${tid}">
+        <div style="color:#94a3b8;font-size:13px;text-align:center;padding:16px 0">加载中…</div>
+      </div>
+    </div>
+  `;
+
+  // 异步加载 Key 状态
+  loadApiKeyStatus(tid);
+}
+
+// ─── 切换启用状态 ────────────────────────────────────────────
+
+async function toggleEnabled(tid, enabled) {
+  const r = await api(`/tenants/${tid}`, { method:'PUT', body:JSON.stringify({ enabled }) });
+  if (r.ok) {
+    toast(enabled ? '租户已启用' : '租户已禁用');
+    await reload();
+    selectTenant(tid);
+  } else {
+    const d = await r.json();
+    toast(d.detail || '操作失败', 'error');
+  }
+}
+
+// ─── 删除租户 ────────────────────────────────────────────────
+
+async function deleteTenant(tid) {
+  const t = _tenants.find(x => x.tenant_id === tid);
+  if (!confirm(`确认删除租户"${t?.name}"？此操作不可恢复，租户下用户将被重置到默认租户。`)) return;
+  const r = await api(`/tenants/${tid}`, { method:'DELETE' });
+  const d = await r.json();
+  if (r.ok) {
+    toast('租户已删除');
+    _curTenantId = null;
+    document.getElementById('topbarTitle').textContent = '租户管理';
+    document.getElementById('topbarActions').innerHTML = '';
+    document.getElementById('mainContent').innerHTML = `
+      <div class="no-select"><div class="no-select-icon">🏢</div><p>从左侧选择一个租户查看详情</p></div>`;
+    await reload();
+  } else {
+    toast(d.detail || '删除失败', 'error');
+  }
+}
+
+// ─── 创建/编辑弹窗 ──────────────────────────────────────────
+
+function buildCheckboxGrid(containerId, allItems, selected, labelFn) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = allItems.map(item => {
+    const checked = selected.includes(item);
+    return `<label class="cb-item ${checked ? 'checked' : ''}" id="cb-${containerId}-${item}">
+      <input type="checkbox" value="${item}" ${checked ? 'checked' : ''}
+        onchange="syncCbClass(this,'${containerId}')">
+      ${labelFn ? labelFn(item) : item}
+    </label>`;
+  }).join('');
+}
+
+function syncCbClass(input, containerId) {
+  const label = input.closest('.cb-item');
+  label.classList.toggle('checked', input.checked);
+}
+
+function getChecked(containerId) {
+  return [...document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)]
+    .map(c => c.value);
+}
+
+function onIndustryChange() {
+  const industry = document.getElementById('f-industry').value;
+  const defaults = _industryAgents[industry] || _allAgents;
+  buildCheckboxGrid('f-agents', _allAgents, defaults, null);
+}
+
+function openCreateModal() {
+  _editingId = null;
+  document.getElementById('modalTitle').textContent = '新建租户';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-industry').value = '通用';
+  document.getElementById('f-desc').value = '';
+  buildCheckboxGrid('f-agents', _allAgents, _industryAgents['通用'] || _allAgents, null);
+  buildCheckboxGrid('f-features', ALL_FEATURES,
+    ['chat', 'agent', 'skills', 'prompts'], f => FEATURE_LABELS[f] || f);
+  document.getElementById('tenantModal').classList.add('show');
+}
+
+function openEditModal(tid) {
+  _editingId = tid;
+  const t = _tenants.find(x => x.tenant_id === tid);
+  if (!t) return;
+  document.getElementById('modalTitle').textContent = '编辑租户';
+  document.getElementById('f-name').value = t.name;
+  document.getElementById('f-industry').value = t.industry || '通用';
+  document.getElementById('f-desc').value = t.description || '';
+  buildCheckboxGrid('f-agents', _allAgents, t.allowed_agents || [], null);
+  buildCheckboxGrid('f-features', ALL_FEATURES,
+    t.allowed_features || [], f => FEATURE_LABELS[f] || f);
+  document.getElementById('tenantModal').classList.add('show');
+}
+
+async function saveTenant() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('请填写公司名称', 'error'); return; }
+  const body = {
+    name,
+    industry: document.getElementById('f-industry').value,
+    description: document.getElementById('f-desc').value.trim(),
+    allowed_agents: getChecked('f-agents'),
+    allowed_features: getChecked('f-features'),
+  };
+  const url = _editingId ? `/tenants/${_editingId}` : '/tenants';
+  const method = _editingId ? 'PUT' : 'POST';
+  const r = await api(url, { method, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (r.ok) {
+    toast(_editingId ? '租户已更新' : '租户创建成功');
+    closeModal('tenantModal');
+    await reload();
+    if (_editingId) selectTenant(_editingId);
+  } else {
+    toast(d.detail || '保存失败', 'error');
+  }
+}
+
+// ─── 分配用户弹窗 ────────────────────────────────────────────
+
+function openAssignModal(tid) {
+  const t = _tenants.find(x => x.tenant_id === tid);
+  document.getElementById('assignTenantName').textContent = t?.name || tid;
+  renderAssignList(tid);
+  document.getElementById('assignModal').classList.add('show');
+}
+
+function renderAssignList(tid) {
+  const el = document.getElementById('assignList');
+  if (!_allUsers.length) { el.innerHTML = '<div style="padding:16px;color:#94a3b8;text-align:center">暂无用户</div>'; return; }
+  el.innerHTML = _allUsers.map(u => {
+    const belongs = (u.tenant_id || 'default') === tid;
+    return `
+    <div class="assign-item">
+      <div>
+        <span style="font-weight:600">${escHtml(u.display_name || u.username)}</span>
+        <span style="font-size:11px;color:#94a3b8;margin-left:6px">${escHtml(u.username)}</span>
+        ${belongs ? `<span class="badge badge-on" style="margin-left:8px">已在此租户</span>` : ''}
+        ${!belongs && u.tenant_id && u.tenant_id !== 'default' ?
+          `<span style="font-size:11px;color:#f59e0b;margin-left:6px">当前：${escHtml(getTenantName(u.tenant_id))}</span>` : ''}
+      </div>
+      <div>
+        ${!belongs
+          ? `<button class="btn-sm" onclick="assignUser('${tid}','${u.username}')">+ 加入</button>`
+          : (tid !== 'default' ? `<button class="btn-sm btn-danger-sm" onclick="removeUser('${tid}','${u.username}')">移出</button>` : '')
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getTenantName(tid) {
+  return _tenants.find(t => t.tenant_id === tid)?.name || tid;
+}
+
+async function assignUser(tid, username) {
+  const r = await api(`/tenants/${tid}/users/${username}`, { method:'POST' });
+  const d = await r.json();
+  if (r.ok) {
+    toast(d.message || '分配成功');
+    await reloadUsers();
+    renderAssignList(tid);
+    if (_curTenantId === tid) selectTenant(tid);
+  } else {
+    toast(d.detail || '分配失败', 'error');
+  }
+}
+
+async function removeUser(tid, username) {
+  if (!confirm(`确认将用户 ${username} 从该租户移出？`)) return;
+  const r = await api(`/tenants/${tid}/users/${username}`, { method:'DELETE' });
+  const d = await r.json();
+  if (r.ok) {
+    toast(d.message || '已移出');
+    await reloadUsers();
+    renderAssignList(tid);
+    if (_curTenantId === tid) selectTenant(tid);
+  } else {
+    toast(d.detail || '操作失败', 'error');
+  }
+}
+
+// ─── 工具 ────────────────────────────────────────────────────
+
+// ─── API Key 管理 ─────────────────────────────────────────────
+
+let _apiKeyTenantId = null;
+
+async function loadApiKeyStatus(tid) {
+  const el = document.getElementById('apiKeyCard-' + tid);
+  if (!el) return;
+  try {
+    const r = await api(`/tenants/${tid}/open-api-key/status`);
+    const d = await r.json();
+    if (!r.ok) { el.innerHTML = `<div class="key-empty">获取失败：${escHtml(d.detail||'未知错误')}</div>`; return; }
+    const keys = d.keys || [];
+    if (!keys.length) {
+      el.innerHTML = `<div class="key-empty">暂无 API Key，点击"重置 Key"生成</div>`;
+      return;
+    }
+    el.innerHTML = keys.map(k => {
+      const statusMap = { active:'active', revoked:'revoked', expired:'expired' };
+      const statusLabel = { active:'有效', revoked:'已撤销', expired:'已过期' };
+      const badgeCls = 'badge badge-' + (statusMap[k.status] || 'revoked');
+      // 时效计算
+      let expiresTxt = '永不过期';
+      let expiresStyle = 'color:#94a3b8';
+      if (k.expires_at) {
+        const expDate = new Date(k.expires_at);
+        const now = new Date();
+        const diffDays = Math.ceil((expDate - now) / 86400000);
+        if (k.status === 'expired' || diffDays <= 0) {
+          expiresTxt = `已过期（${k.expires_at.substring(0,10)}）`;
+          expiresStyle = 'color:var(--danger);font-weight:600';
+        } else if (diffDays <= 7) {
+          expiresTxt = `⚠️ 即将到期：${k.expires_at.substring(0,10)}（剩余 ${diffDays} 天）`;
+          expiresStyle = 'color:#b45309;font-weight:600';
+        } else {
+          expiresTxt = `到期：${k.expires_at.substring(0,10)}（剩余 ${diffDays} 天）`;
+        }
+      }
+      const lastUsed = k.last_used_at
+        ? `最后使用：${k.last_used_at.substring(0,16).replace('T',' ')}`
+        : '从未使用';
+      const created = k.created_at ? k.created_at.substring(0,10) : '';
+      const isActive = k.status === 'active';
+      return `
+      <div class="key-row">
+        <div class="key-info">
+          <div>
+            <span class="key-prefix">${escHtml(k.key_prefix)}…</span>
+            ${k.label ? `<span class="key-label">${escHtml(k.label)}</span>` : ''}
+            <span class="${badgeCls}" style="margin-left:8px">${statusLabel[k.status]||k.status}</span>
+          </div>
+          <div class="key-meta"><span style="${expiresStyle}">${expiresTxt}</span> &nbsp;·&nbsp; ${lastUsed} &nbsp;·&nbsp; 创建：${created}</div>
+        </div>
+        <div class="key-actions">
+          ${isActive ? `<button class="btn-sm" onclick="openApiKeyModal('${tid}')" title="重置并生成新 Key（旧 Key 立即失效）">⟳ 重置</button>` : ''}
+          ${isActive ? `<button class="btn-sm btn-danger-sm" onclick="revokeApiKey('${tid}')" title="撤销该租户所有有效 Key">撤销</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="key-empty" style="color:var(--danger)">加载失败</div>`;
+  }
+}
+
+function openApiKeyModal(tid) {
+  _apiKeyTenantId = tid;
+  document.getElementById('ak-label').value = '';
+  document.getElementById('ak-expires').value = '';
+  document.getElementById('apiKeyResult').style.display = 'none';
+  document.getElementById('apiKeyResult').innerHTML = '';
+  document.getElementById('apiKeyForm').style.display = '';
+  document.getElementById('apiKeyGenBtn').style.display = '';
+  document.getElementById('apiKeyCloseBtn').textContent = '取消';
+  document.getElementById('apiKeyModal').classList.add('show');
+}
+
+function closeApiKeyModal() {
+  document.getElementById('apiKeyModal').classList.remove('show');
+  // 关闭后刷新 key 状态
+  if (_apiKeyTenantId) loadApiKeyStatus(_apiKeyTenantId);
+}
+
+async function doGenerateKey() {
+  if (!_apiKeyTenantId) return;
+  const label = document.getElementById('ak-label').value.trim() || '手动生成';
+  const expiresRaw = document.getElementById('ak-expires').value.trim();
+  const expires_days = expiresRaw ? parseInt(expiresRaw, 10) : null;
+  if (expiresRaw && (isNaN(expires_days) || expires_days < 1)) {
+    toast('有效天数请填写正整数', 'error'); return;
+  }
+  document.getElementById('apiKeyGenBtn').disabled = true;
+  document.getElementById('apiKeyGenBtn').textContent = '生成中…';
+  const body = { label, expires_days };
+  const r = await api(`/tenants/${_apiKeyTenantId}/open-api-key`, {
+    method: 'POST', body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  document.getElementById('apiKeyGenBtn').disabled = false;
+  document.getElementById('apiKeyGenBtn').textContent = '生成新 Key';
+  if (!r.ok) { toast(d.detail || '生成失败', 'error'); return; }
+
+  // 隐藏表单，展示 Key
+  document.getElementById('apiKeyForm').style.display = 'none';
+  document.getElementById('apiKeyGenBtn').style.display = 'none';
+  document.getElementById('apiKeyCloseBtn').textContent = '关闭';
+  const expiresInfo = d.expires || '永不过期';
+  document.getElementById('apiKeyResult').style.display = '';
+  document.getElementById('apiKeyResult').innerHTML = `
+    <div class="key-result-box">
+      <div style="font-size:13px;font-weight:600;color:#15803d">✅ Key 已生成，请立即复制保存！</div>
+      <div class="key-val" id="rawKeyVal">${escHtml(d.open_api_key)}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-sm" onclick="copyKey()">📋 复制</button>
+      </div>
+      <div class="key-warn" style="margin-top:10px">⚠️ 此 Key 只展示一次，关闭弹窗后无法再次查看。时效：${escHtml(expiresInfo)}</div>
+    </div>`;
+}
+
+function copyKey() {
+  const val = document.getElementById('rawKeyVal')?.textContent || '';
+  navigator.clipboard.writeText(val).then(() => toast('已复制到剪贴板')).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = val; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('已复制');
+  });
+}
+
+async function revokeApiKey(tid) {
+  if (!confirm('确认撤销该租户所有有效的外网 API Key？撤销后接口将立即无法访问！')) return;
+  const r = await api(`/tenants/${tid}/open-api-key`, { method: 'DELETE' });
+  const d = await r.json();
+  if (r.ok) {
+    toast(`已撤销 ${d.revoked_count || 0} 个 Key`);
+    loadApiKeyStatus(tid);
+  } else {
+    toast(d.detail || '撤销失败', 'error');
+  }
+}
+
+async function reload() {
+  const [r1, r2] = await Promise.all([ api('/tenants'), api('/auth/users') ]);
+  const d1 = await r1.json(); const d2 = await r2.json();
+  _tenants = d1.tenants || [];
+  _allUsers = d2.users || [];
+  renderTenantList();
+}
+
+async function reloadUsers() {
+  const r = await api('/auth/users');
+  const d = await r.json();
+  _allUsers = d.users || [];
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// 点击遮罩关闭弹窗
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => {
+    if (e.target !== el) return;
+    el.classList.remove('show');
+    // API Key 弹窗关闭时刷新状态
+    if (el.id === 'apiKeyModal' && _apiKeyTenantId) loadApiKeyStatus(_apiKeyTenantId);
+  });
+});
+
+init();
+</script>
+</body>
+</html>

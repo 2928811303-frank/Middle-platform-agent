@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据库连接管理 - AI 智能体平台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f1f5f9; color: #1e293b; }
+  body.embed-mode { overflow-y: auto; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 28px 28px 60px; }
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+  .page-header-left h1 { font-size: 18px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+  .page-header-left p { font-size: 13px; color: #64748b; margin-top: 4px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; border: none; transition: all .15s; font-family: inherit; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #fff; color: #475569; border: 1.5px solid #e2e8f0; }
+  .btn-secondary:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+  .btn-danger { background: #fff; color: #ef4444; border: 1.5px solid #fca5a5; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-success { background: #10b981; color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-warning { background: #f59e0b; color: #fff; }
+  .btn-warning:hover { background: #d97706; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+  .card { background: #fff; border-radius: 12px; border: 1.5px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin-bottom: 20px; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 14px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 7px; }
+  .card-body { padding: 20px; }
+
+  .conn-list { display: flex; flex-direction: column; gap: 12px; }
+  .conn-item {
+    border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; background: #fff;
+    display: flex; align-items: flex-start; gap: 14px; transition: all .15s;
+  }
+  .conn-item:hover { border-color: #bfdbfe; box-shadow: 0 2px 12px rgba(37,99,235,.07); }
+  .conn-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; background: #fdf4ff; }
+  .conn-info { flex: 1; min-width: 0; }
+  .conn-name { font-size: 14px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .conn-desc { font-size: 12px; color: #64748b; margin-top: 3px; }
+  .conn-meta { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .conn-meta-item { font-size: 11.5px; color: #94a3b8; display: flex; align-items: center; gap: 4px; }
+  .conn-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .badge-mysql    { background: #dbeafe; color: #1d4ed8; }
+  .badge-postgres { background: #f3e8ff; color: #7e22ce; }
+  .badge-sqlite   { background: #d1fae5; color: #065f46; }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: #94a3b8; }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; margin-bottom: 6px; color: #64748b; }
+
+  /* 模态框 */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 1; }
+  .modal-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+  .modal-close { background: none; border: none; cursor: pointer; font-size: 20px; color: #94a3b8; line-height: 1; padding: 2px; }
+  .modal-close:hover { color: #ef4444; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 14px 24px 20px; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: #fff; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; display: block; }
+  .form-label span { font-weight: 400; color: #94a3b8; font-size: 11.5px; margin-left: 4px; }
+  .form-control { width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; outline: none; font-family: inherit; color: #1e293b; background: #fff; transition: border-color .15s; }
+  .form-control:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .form-control::placeholder { color: #c0cadb; }
+  .form-hint { font-size: 12px; color: #94a3b8; margin-top: 5px; }
+  .form-row { display: grid; gap: 12px; }
+  .form-row.col2 { grid-template-columns: 1fr 1fr; }
+  .form-row.col3 { grid-template-columns: 2fr 1fr 1fr; }
+
+  .test-result { margin-top: 12px; padding: 12px 16px; border-radius: 8px; font-size: 12.5px; display: none; }
+  .test-result.show { display: block; }
+  .test-result.ok  { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+  .test-result.err { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
+
+  /* 表结构查看弹窗 */
+  .schema-modal .modal { max-width: 700px; }
+  .table-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .table-chip { padding: 5px 12px; border-radius: 16px; background: #f1f5f9; font-size: 12.5px; cursor: pointer; border: 1.5px solid #e2e8f0; transition: all .15s; }
+  .table-chip:hover, .table-chip.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+  .schema-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .schema-table th { background: #f8fafc; padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; border-bottom: 1.5px solid #e2e8f0; }
+  .schema-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  .schema-table tr:last-child td { border-bottom: none; }
+
+  .spinner { width: 14px; height: 14px; border: 2px solid #e2e8f0; border-top-color: #2563eb; border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast { padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; background: #1e293b; color: white; box-shadow: 0 4px 20px rgba(0,0,0,.2); display: flex; align-items: center; gap: 8px; animation: slideIn .3s ease; max-width: 340px; }
+  .toast.success { background: #065f46; }
+  .toast.error   { background: #7f1d1d; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>🔌 数据库连接管理</h1>
+      <p>统一管理数据库连接配置，多个数据源可复用同一连接，支持 MySQL / PostgreSQL / SQLite</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">+ 新建连接</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🗃 连接列表</span>
+      <button class="btn btn-secondary btn-sm" onclick="loadList()">↺ 刷新</button>
+    </div>
+    <div class="card-body">
+      <div id="connList" class="conn-list">
+        <div style="text-align:center;padding:30px;color:#94a3b8;font-size:13px">
+          <div class="spinner" style="margin:0 auto 10px"></div>加载中...
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 创建/编辑连接弹窗 -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="editModalTitle">新建数据库连接</span>
+      <button class="modal-close" onclick="closeEditModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">连接名称 <span>*</span></label>
+        <input type="text" class="form-control" id="connName" placeholder="如：生产库-采购、测试库-主库">
+      </div>
+      <div class="form-group">
+        <label class="form-label">描述 <span>可选</span></label>
+        <input type="text" class="form-control" id="connDesc" placeholder="简短说明此连接的用途">
+      </div>
+      <div class="form-group">
+        <label class="form-label">数据库类型 <span>*</span></label>
+        <select class="form-control" id="connDbType" onchange="onDbTypeChange()">
+          <option value="mysql">MySQL</option>
+          <option value="postgresql">PostgreSQL</option>
+          <option value="sqlite">SQLite（本地文件）</option>
+        </select>
+      </div>
+
+      <div id="remoteFields">
+        <div class="form-row col3">
+          <div class="form-group">
+            <label class="form-label">主机地址 <span>*</span></label>
+            <input type="text" class="form-control" id="connHost" placeholder="127.0.0.1 或 db.example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">端口</label>
+            <input type="number" class="form-control" id="connPort" value="3306" min="1" max="65535">
+          </div>
+          <div class="form-group">
+            <label class="form-label">数据库名 <span>*</span></label>
+            <input type="text" class="form-control" id="connDbName" placeholder="my_database">
+          </div>
+        </div>
+        <div class="form-row col2">
+          <div class="form-group">
+            <label class="form-label">用户名 <span>*</span></label>
+            <input type="text" class="form-control" id="connUser" placeholder="root">
+          </div>
+          <div class="form-group">
+            <label class="form-label">密码 <span id="pwdHint">可选</span></label>
+            <input type="password" class="form-control" id="connPassword" placeholder="数据库密码">
+          </div>
+        </div>
+      </div>
+
+      <div id="sqliteFields" style="display:none">
+        <div class="form-group">
+          <label class="form-label">SQLite 文件路径 <span>* 绝对或相对路径</span></label>
+          <input type="text" class="form-control" id="connSqlitePath" placeholder="data/mydb.sqlite 或 C:/data/db.sqlite3">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">连接超时（秒）</label>
+        <input type="number" class="form-control" id="connTimeout" value="30" min="5" max="120">
+      </div>
+
+      <div class="test-result" id="testResult"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+      <button class="btn btn-warning" id="testBtn" onclick="testCurrentConn()">
+        <span id="testBtnText">🔌 测试连接</span>
+      </button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveConn()">
+        <span id="saveBtnText">保存</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 表结构查看弹窗 -->
+<div class="modal-overlay schema-modal" id="schemaModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <span class="modal-title" id="schemaModalTitle">数据库表结构</span>
+      <button class="modal-close" onclick="closeSchemaModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">选择数据表</label>
+        <div class="table-list" id="tableList">
+          <div class="spinner"></div>
+        </div>
+      </div>
+      <div id="schemaContent"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeSchemaModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+function getToken() { return window.parent?._AI_TOKEN || localStorage.getItem('ai_token') || ''; }
+function apiFetch(url, opts = {}) {
+  return fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+}
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+const DB_TYPE_BADGE = {
+  mysql: 'badge-mysql', postgresql: 'badge-postgres', postgres: 'badge-postgres', sqlite: 'badge-sqlite'
+};
+const DB_TYPE_LABEL = { mysql: 'MySQL', postgresql: 'PostgreSQL', postgres: 'PostgreSQL', sqlite: 'SQLite' };
+
+// ─── 列表 ──────────────────────────────────────────────────
+let _editingConnId = null;
+let _schemaConnId = null;
+
+async function loadList() {
+  const el = document.getElementById('connList');
+  el.innerHTML = '<div style="text-align:center;padding:30px;color:#94a3b8;font-size:13px"><div class="spinner" style="margin:0 auto 10px"></div>加载中...</div>';
+  try {
+    const res = await apiFetch('/dbconn/list');
+    const data = await res.json();
+    const list = data.connections || [];
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">🔌</div><p>尚未配置任何数据库连接</p><span>点击右上角"新建连接"开始添加</span></div>`;
+      return;
+    }
+    el.innerHTML = list.map(c => {
+      const badgeCls = DB_TYPE_BADGE[c.db_type] || 'badge-mysql';
+      const label = DB_TYPE_LABEL[c.db_type] || c.db_type;
+      const upAt = c.updated_at ? c.updated_at.substring(0, 16).replace('T', ' ') : '';
+      return `
+        <div class="conn-item" id="conn-${c.conn_id}">
+          <div class="conn-icon">🔌</div>
+          <div class="conn-info">
+            <div class="conn-name">
+              ${escHtml(c.name)}
+              <span class="badge ${badgeCls}">${label}</span>
+            </div>
+            ${c.description ? `<div class="conn-desc">${escHtml(c.description)}</div>` : ''}
+            <div class="conn-meta">
+              <div class="conn-meta-item">🆔 ${c.conn_id}</div>
+              <div class="conn-meta-item">🗄 ${escHtml(c.display_info)}</div>
+              <div class="conn-meta-item">🔄 ${upAt}</div>
+            </div>
+          </div>
+          <div class="conn-actions">
+            <button class="btn btn-secondary btn-sm" onclick="testConnById('${c.conn_id}','${escHtml(c.name).replace(/'/g,"\\'")}')">测试</button>
+            <button class="btn btn-secondary btn-sm" onclick="openSchemaModal('${c.conn_id}','${escHtml(c.name).replace(/'/g,"\\'")}')">查看表结构</button>
+            <button class="btn btn-secondary btn-sm" onclick="openEditModal('${c.conn_id}')">编辑</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteConn('${c.conn_id}','${escHtml(c.name).replace(/'/g,"\\'")}')">删除</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML = `<div style="text-align:center;padding:30px;color:#ef4444;font-size:13px">加载失败：${e.message}</div>`;
+  }
+}
+
+async function testConnById(connId, name) {
+  showToast(`测试连接 "${name}" 中...`);
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/test`, { method: 'POST' });
+    const d = await res.json();
+    if (d.ok) {
+      showToast(`✅ "${name}" 连通正常，响应 ${d.latency_ms}ms`, 'success');
+    } else {
+      showToast(`❌ "${name}" 连接失败：${d.error}`, 'error');
+    }
+  } catch(e) {
+    showToast('测试失败: ' + e.message, 'error');
+  }
+}
+
+async function deleteConn(connId, name) {
+  if (!confirm(`确认删除连接「${name}」？删除前请确认无数据源正在引用此连接。`)) return;
+  try {
+    const res = await apiFetch(`/dbconn/${connId}`, { method: 'DELETE' });
+    if (res.ok) { showToast('已删除', 'success'); loadList(); }
+    else { const d = await res.json(); showToast(d.detail || '删除失败', 'error'); }
+  } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+}
+
+// ─── 编辑弹窗 ─────────────────────────────────────────────
+function openCreateModal() {
+  _editingConnId = null;
+  document.getElementById('editModalTitle').textContent = '新建数据库连接';
+  document.getElementById('saveBtnText').textContent = '创建连接';
+  ['connName','connDesc','connHost','connDbName','connUser','connPassword','connSqlitePath'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('connDbType').value = 'mysql';
+  document.getElementById('connPort').value = 3306;
+  document.getElementById('connTimeout').value = 30;
+  document.getElementById('pwdHint').textContent = '可选';
+  const tr = document.getElementById('testResult');
+  tr.className = 'test-result'; tr.textContent = '';
+  onDbTypeChange();
+  document.getElementById('editModal').classList.add('show');
+}
+
+async function openEditModal(connId) {
+  _editingConnId = connId;
+  document.getElementById('editModalTitle').textContent = '编辑数据库连接';
+  document.getElementById('saveBtnText').textContent = '保存修改';
+  try {
+    const res = await apiFetch(`/dbconn/${connId}`);
+    const data = await res.json();
+    const c = data.connection;
+    document.getElementById('connName').value = c.name || '';
+    document.getElementById('connDesc').value = c.description || '';
+    document.getElementById('connDbType').value = c.db_type || 'mysql';
+    if (c.db_type === 'sqlite') {
+      document.getElementById('connSqlitePath').value = c.db_name || '';
+    } else {
+      document.getElementById('connHost').value = c.host || '';
+      document.getElementById('connDbName').value = c.db_name || '';
+      document.getElementById('connUser').value = c.user || '';
+      document.getElementById('connPassword').value = c.password || '';
+      document.getElementById('pwdHint').textContent = c.has_password ? '留空保留原密码' : '可选';
+    }
+    document.getElementById('connTimeout').value = c.timeout || 30;
+    const tr = document.getElementById('testResult');
+    tr.className = 'test-result'; tr.textContent = '';
+    // 先切换显示/隐藏字段，不重置端口（onDbTypeChange 会在新建时重置端口，编辑时保留原值）
+    onDbTypeChange(false);
+    // 编辑时在 onDbTypeChange 执行后再设置端口，避免被覆盖
+    if (c.db_type !== 'sqlite') {
+      document.getElementById('connPort').value = c.port || 3306;
+    }
+    document.getElementById('editModal').classList.add('show');
+  } catch(e) {
+    showToast('加载连接信息失败: ' + e.message, 'error');
+  }
+}
+
+function closeEditModal() { document.getElementById('editModal').classList.remove('show'); }
+
+function onDbTypeChange(resetPort = true) {
+  const t = document.getElementById('connDbType').value;
+  const isSqlite = t === 'sqlite';
+  document.getElementById('remoteFields').style.display = isSqlite ? 'none' : '';
+  document.getElementById('sqliteFields').style.display = isSqlite ? '' : 'none';
+  if (!isSqlite && resetPort) document.getElementById('connPort').value = t === 'postgresql' ? 5432 : 3306;
+}
+
+async function testCurrentConn() {
+  const btn = document.getElementById('testBtn');
+  const btnText = document.getElementById('testBtnText');
+  const result = document.getElementById('testResult');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> 测试中...';
+  result.className = 'test-result'; result.textContent = '';
+
+  try {
+    const body = buildConnBody();
+    if (!body) return;
+
+    let testConnId = _editingConnId;
+    let isTemp = false;
+
+    if (!testConnId) {
+      // 临时创建再测试
+      const regRes = await apiFetch('/dbconn/create', { method: 'POST', body: JSON.stringify(body) });
+      const regData = await regRes.json();
+      if (!regRes.ok) { showToast(regData.detail || '临时注册失败', 'error'); return; }
+      testConnId = regData.conn_id;
+      isTemp = true;
+    } else {
+      // 先保存再测试（让密码等修改生效）
+      await apiFetch(`/dbconn/${testConnId}`, { method: 'PUT', body: JSON.stringify(body) });
+    }
+
+    const testRes = await apiFetch(`/dbconn/${testConnId}/test`, { method: 'POST' });
+    const testData = await testRes.json();
+
+    if (isTemp) await apiFetch(`/dbconn/${testConnId}`, { method: 'DELETE' });
+
+    if (testData.ok) {
+      result.className = 'test-result show ok';
+      result.textContent = `✅ 连接正常，响应延迟 ${testData.latency_ms}ms`;
+    } else {
+      result.className = 'test-result show err';
+      result.textContent = `❌ 连接失败：${testData.error}`;
+    }
+  } catch(e) {
+    result.className = 'test-result show err';
+    result.textContent = `❌ 请求失败：${e.message}`;
+  } finally {
+    btn.disabled = false;
+    btnText.innerHTML = '🔌 测试连接';
+  }
+}
+
+function buildConnBody() {
+  const name = document.getElementById('connName').value.trim();
+  if (!name) { showToast('请填写连接名称', 'error'); return null; }
+  const dbType = document.getElementById('connDbType').value;
+  let host = '', port = 3306, dbName = '', user = '', password = '';
+  if (dbType === 'sqlite') {
+    dbName = document.getElementById('connSqlitePath').value.trim();
+    if (!dbName) { showToast('请填写 SQLite 文件路径', 'error'); return null; }
+  } else {
+    host = document.getElementById('connHost').value.trim();
+    port = parseInt(document.getElementById('connPort').value) || (dbType === 'postgresql' ? 5432 : 3306);
+    dbName = document.getElementById('connDbName').value.trim();
+    user = document.getElementById('connUser').value.trim();
+    password = document.getElementById('connPassword').value;
+    if (!host || !dbName) { showToast('请填写主机地址和数据库名', 'error'); return null; }
+  }
+  return {
+    name,
+    description: document.getElementById('connDesc').value.trim(),
+    db_type: dbType, host, port, db_name: dbName, user, password,
+    timeout: parseInt(document.getElementById('connTimeout').value) || 30,
+  };
+}
+
+async function saveConn() {
+  const body = buildConnBody();
+  if (!body) return;
+  const btn = document.getElementById('saveBtn');
+  const btnText = document.getElementById('saveBtnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> 保存中...';
+  try {
+    let res;
+    if (_editingConnId) {
+      res = await apiFetch(`/dbconn/${_editingConnId}`, { method: 'PUT', body: JSON.stringify(body) });
+    } else {
+      res = await apiFetch('/dbconn/create', { method: 'POST', body: JSON.stringify(body) });
+    }
+    const d = await res.json();
+    if (res.ok) {
+      showToast(_editingConnId ? '连接已更新' : '连接已创建', 'success');
+      closeEditModal();
+      loadList();
+    } else {
+      showToast(d.detail || '保存失败', 'error');
+    }
+  } catch(e) {
+    showToast('保存失败: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = _editingConnId ? '保存修改' : '创建连接';
+  }
+}
+
+// ─── 表结构查看 ────────────────────────────────────────────
+async function openSchemaModal(connId, name) {
+  _schemaConnId = connId;
+  document.getElementById('schemaModalTitle').textContent = `表结构 — ${name}`;
+  document.getElementById('tableList').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('schemaContent').innerHTML = '';
+  document.getElementById('schemaModal').classList.add('show');
+
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/tables`);
+    const d = await res.json();
+    const tables = d.tables || [];
+    if (!tables.length) {
+      document.getElementById('tableList').innerHTML = '<span style="color:#94a3b8;font-size:13px">未找到数据表</span>';
+      return;
+    }
+    document.getElementById('tableList').innerHTML = tables.map(t =>
+      `<div class="table-chip" onclick="loadTableSchema('${connId}','${t}',this)">${escHtml(t)}</div>`
+    ).join('');
+  } catch(e) {
+    document.getElementById('tableList').innerHTML = `<span style="color:#ef4444;font-size:13px">加载失败：${e.message}</span>`;
+  }
+}
+
+async function loadTableSchema(connId, table, chipEl) {
+  document.querySelectorAll('.table-chip').forEach(c => c.classList.remove('active'));
+  chipEl.classList.add('active');
+  const content = document.getElementById('schemaContent');
+  content.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8"><div class="spinner" style="margin:0 auto 8px"></div>加载中...</div>';
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/schema/${table}`);
+    const d = await res.json();
+    const cols = d.columns || [];
+    content.innerHTML = `
+      <div style="font-size:12px;color:#64748b;margin-bottom:12px">
+        表 <b style="color:#1e293b">${escHtml(table)}</b> · ${cols.length} 个字段
+        <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="copyAiDesc(${JSON.stringify(d.ai_description)})">📋 复制 AI 描述</button>
+      </div>
+      <div style="overflow-x:auto;border-radius:8px;border:1px solid #e2e8f0">
+        <table class="schema-table">
+          <thead><tr><th>字段名</th><th>类型</th><th>可为空</th><th>注释</th></tr></thead>
+          <tbody>${cols.map(c => `
+            <tr>
+              <td><code style="background:#f1f5f9;padding:2px 6px;border-radius:4px">${escHtml(c.name)}</code></td>
+              <td style="color:#7c3aed">${escHtml(c.type)}</td>
+              <td>${c.nullable ? '<span style="color:#94a3b8">是</span>' : '<span style="color:#ef4444">否</span>'}</td>
+              <td style="color:#64748b">${escHtml(c.comment || '')}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } catch(e) {
+    content.innerHTML = `<div style="color:#ef4444;font-size:13px">加载失败：${e.message}</div>`;
+  }
+}
+
+function copyAiDesc(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('已复制表结构描述', 'success')).catch(() => showToast('复制失败', 'error'));
+}
+
+function closeSchemaModal() { document.getElementById('schemaModal').classList.remove('show'); }
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.self !== window.top) document.body.classList.add('embed-mode');
+  loadList();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>租户接口文档 - Top-AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh}
+a{color:#58a6ff;text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{position:sticky;top:0;z-index:100;background:#161b22;border-bottom:1px solid #21262d;padding:0 24px;height:52px;display:flex;align-items:center;gap:14px}
+.topbar-logo{font-size:15px;font-weight:700;color:#fff}
+.topbar-logo span{color:#58a6ff}
+.topbar-tag{font-size:11px;padding:2px 8px;background:#1f3a5f;color:#58a6ff;border-radius:20px;border:1px solid #1f6feb}
+.topbar-right{margin-left:auto;display:flex;gap:6px}
+.topbar-right a{font-size:12px;color:#8b949e;padding:4px 10px;border-radius:6px;transition:color .15s,background .15s}
+.topbar-right a:hover{color:#c9d1d9;background:#21262d;text-decoration:none}
+.layout{display:flex;max-width:1300px;margin:0 auto}
+.sidebar{width:230px;flex-shrink:0;padding:20px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;border-right:1px solid #21262d}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+.sidebar-sec{padding:0 14px;margin-bottom:18px}
+.sidebar-sec-title{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6e7681;padding:0 6px;margin-bottom:5px}
+.sidebar-link{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px;font-size:12.5px;color:#8b949e;cursor:pointer;transition:color .15s,background .15s;text-decoration:none}
+.sidebar-link:hover,.sidebar-link.active{color:#c9d1d9;background:#21262d;text-decoration:none}
+.mb{font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;flex-shrink:0;font-family:monospace}
+.mb-post{background:#1a3f2a;color:#3fb950}
+.mb-get{background:#1f3a5f;color:#58a6ff}
+.mb-put{background:#3d2a00;color:#d29922}
+.mb-del{background:#3d1515;color:#f85149}
+.main{flex:1;padding:28px 36px;min-width:0}
+.page-header{margin-bottom:36px;padding-bottom:20px;border-bottom:1px solid #21262d}
+.page-title{font-size:26px;font-weight:700;color:#fff;margin-bottom:6px}
+.page-desc{font-size:14px;color:#8b949e;line-height:1.65}
+.page-meta{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap}
+.page-meta-item{font-size:12px;color:#6e7681}
+.page-meta-item strong{color:#8b949e}
+.section{margin-bottom:44px}
+.sec-title{font-size:18px;font-weight:600;color:#fff;margin-bottom:4px}
+.sec-hr{height:1px;background:#21262d;margin:10px 0 20px}
+.card{border:1px solid #21262d;border-radius:10px;margin-bottom:22px;overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:#30363d}
+.card-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#161b22;cursor:pointer;user-select:none}
+.card-header:hover{background:#1c2128}
+.method-tag{font-size:11.5px;padding:2px 8px;border-radius:4px;font-weight:700;font-family:monospace;flex-shrink:0}
+.GET{background:#1f3a5f;color:#58a6ff}
+.POST{background:#1a3f2a;color:#3fb950}
+.PUT{background:#3d2a00;color:#d29922}
+.DELETE{background:#3d1515;color:#f85149}
+.card-path{font-size:13.5px;font-family:'Courier New',monospace;color:#e6edf3;font-weight:500}
+.card-sum{font-size:12.5px;color:#8b949e;margin-left:auto;text-align:right}
+.expand{color:#6e7681;font-size:10px;flex-shrink:0;transition:transform .2s;margin-left:6px}
+.card.open .expand{transform:rotate(180deg)}
+.card-body{padding:18px 18px 22px;border-top:1px solid #21262d;display:none}
+.card.open .card-body{display:block}
+.auth-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;border-radius:4px;margin-bottom:12px}
+.auth-open{background:#1a3f2a;color:#3fb950;border:1px solid #238636}
+.auth-jwt{background:#1f3a5f;color:#58a6ff;border:1px solid #1f6feb}
+.desc{font-size:13px;color:#8b949e;margin-bottom:14px;line-height:1.6}
+.sub{font-size:12.5px;font-weight:600;color:#c9d1d9;margin:14px 0 8px 1px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead tr{background:#1c2128}
+th{text-align:left;padding:8px 11px;color:#8b949e;font-weight:500;border-bottom:1px solid #21262d}
+td{padding:8px 11px;border-bottom:1px solid #21262d;vertical-align:top;color:#c9d1d9;line-height:1.5}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#161b22}
+code{font-family:'Courier New',monospace;font-size:11.5px;background:#1c2128;padding:1px 5px;border-radius:3px;color:#e6edf3}
+.req{font-size:10px;color:#f85149;background:#3d1515;padding:1px 5px;border-radius:3px;margin-left:4px}
+.opt{font-size:10px;color:#8b949e;background:#21262d;padding:1px 5px;border-radius:3px;margin-left:4px}
+.typ{font-size:11px;color:#d2a8ff;background:#2d1f4e;padding:1px 5px;border-radius:3px;font-family:monospace}
+.cb{position:relative;background:#0d1117;border:1px solid #30363d;border-radius:8px;overflow:hidden;margin:6px 0}
+.cb-hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#161b22;border-bottom:1px solid #21262d}
+.cb-lang{font-size:11px;color:#6e7681;font-family:monospace}
+.cp-btn{font-size:11px;color:#8b949e;background:none;border:1px solid #30363d;border-radius:4px;padding:2px 8px;cursor:pointer;transition:color .15s,border-color .15s}
+.cp-btn:hover{color:#c9d1d9;border-color:#8b949e}
+pre{padding:13px 14px;overflow-x:auto;font-size:12px;line-height:1.65;color:#e6edf3;font-family:'Courier New',monospace}
+pre::-webkit-scrollbar{height:4px}
+pre::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+.k{color:#79c0ff}.s{color:#a5d6ff}.n{color:#f2cc60}.b{color:#ff7b72}.c{color:#6e7681;font-style:italic}
+.rtabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.rtab{font-size:11.5px;padding:3px 10px;border-radius:4px;cursor:pointer;border:1px solid #30363d;color:#8b949e;background:#161b22;transition:all .15s}
+.rtab.active,.rtab:hover{background:#1f3a5f;color:#58a6ff;border-color:#1f6feb}
+.rc{display:none}.rc.active{display:block}
+.info{background:#161b22;border-left:3px solid #58a6ff;border-radius:0 6px 6px 0;padding:9px 13px;margin:10px 0;font-size:12.5px;color:#8b949e;line-height:1.6}
+.info.warn{border-left-color:#d29922;background:#1a1800}
+.info strong{color:#c9d1d9}
+.sep{height:1px;background:#21262d;margin:14px 0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">Top<span>-AI</span></div>
+  <span class="topbar-tag">API v1</span>
+  <div class="topbar-right">
+    <a href="/static/login.html">登录页</a>
+    <a href="/docs">Swagger UI</a>
+    <a href="/static/chat.html">聊天页面</a>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-sec">
+      <div class="sidebar-sec-title">概述</div>
+      <a class="sidebar-link" href="#overview">快速开始</a>
+      <a class="sidebar-link" href="#auth-intro">鉴权说明</a>
+    </div>
+    <div class="sidebar-sec">
+      <div class="sidebar-sec-title">认证接口</div>
+      <a class="sidebar-link" href="#login"><span class="mb mb-post">POST</span>登录</a>
+      <a class="sidebar-link" href="#get-me"><span class="mb mb-get">GET</span>当前用户信息</a>
+    </div>
+    <div class="sidebar-sec">
+      <div class="sidebar-sec-title">会话管理</div>
+      <a class="sidebar-link" href="#list-sessions"><span class="mb mb-get">GET</span>会话列表</a>
+      <a class="sidebar-link" href="#create-session"><span class="mb mb-post">POST</span>新建会话</a>
+      <a class="sidebar-link" href="#rename-session"><span class="mb mb-put">PUT</span>重命名会话</a>
+      <a class="sidebar-link" href="#delete-session"><span class="mb mb-del">DEL</span>删除会话</a>
+      <a class="sidebar-link" href="#get-messages"><span class="mb mb-get">GET</span>消息历史</a>
+      <a class="sidebar-link" href="#clear-messages"><span class="mb mb-del">DEL</span>清空消息</a>
+    </div>
+    <div class="sidebar-sec">
+      <div class="sidebar-sec-title">对话接口</div>
+      <a class="sidebar-link" href="#chat-stream"><span class="mb mb-post">POST</span>流式对话(SSE)</a>
+      <a class="sidebar-link" href="#chat-send"><span class="mb mb-post">POST</span>普通对话</a>
+      <a class="sidebar-link" href="#get-models"><span class="mb mb-get">GET</span>模型列表</a>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- 概述 -->
+    <div class="page-header" id="overview">
+      <div class="page-title">租户接口文档</div>
+      <div class="page-desc">本文档描述租户类型用户的登录认证与聊天会话相关 API。所有接口基于 JWT Bearer Token 鉴权，Token 有效期 24 小时，数据按租户用户隔离存储。</div>
+      <div class="page-meta">
+        <div class="page-meta-item"><strong>Base URL：</strong><code>http://&lt;host&gt;:8000</code></div>
+        <div class="page-meta-item"><strong>数据格式：</strong>JSON</div>
+        <div class="page-meta-item"><strong>鉴权方式：</strong>Bearer JWT (HS256)</div>
+        <div class="page-meta-item"><strong>Token 有效期：</strong>86400 秒（24 小时）</div>
+      </div>
+    </div>
+
+    <!-- 鉴权说明 -->
+    <div class="section" id="auth-intro">
+      <div class="sec-title">鉴权说明</div>
+      <div class="sec-hr"></div>
+      <div class="info"><strong>认证流程：</strong>调用 <code>POST /auth/login</code> 获取 <code>access_token</code>，后续请求在 HTTP Header 中携带：<br><code>Authorization: Bearer &lt;access_token&gt;</code></div>
+      <div class="info warn"><strong>租户隔离：</strong>Token payload 含 <code>tenant_id</code> 字段标识所属租户，会话数据按 <code>username</code> 独立存储，不同用户之间完全隔离，无法互访。</div>
+
+      <div class="sub" style="margin-top:16px">Token Payload 结构</div>
+      <div class="cb">
+        <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+        <pre>{
+  <span class="k">"sub"</span>:       <span class="s">"tenant_user1"</span>,  <span class="c">// 用户名（登录账号）</span>
+  <span class="k">"role"</span>:      <span class="s">"user"</span>,           <span class="c">// 基础角色：admin / user</span>
+  <span class="k">"role_ext"</span>:  <span class="s">"tenant_user"</span>,    <span class="c">// 扩展角色，业务区分用</span>
+  <span class="k">"tenant_id"</span>: <span class="s">"tenant_abc"</span>,     <span class="c">// 租户ID</span>
+  <span class="k">"iat"</span>:       <span class="n">1712800000</span>,       <span class="c">// 签发时间（Unix）</span>
+  <span class="k">"exp"</span>:       <span class="n">1712886400</span>        <span class="c">// 过期时间 = iat + 86400</span>
+}</pre>
+      </div>
+    </div>
+
+    <!-- ===== 认证接口 ===== -->
+    <div class="section">
+      <div class="sec-title">认证接口</div>
+      <div class="sec-hr"></div>
+
+      <!-- POST /auth/login -->
+      <div class="card open" id="login">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag POST">POST</span>
+          <span class="card-path">/auth/login</span>
+          <span class="card-sum">登录获取 Token</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-open">🔓 无需鉴权</span>
+          <p class="desc">用户名 + 密码登录，密码以 SHA-256 哈希后校验。优先查询 MySQL <code>sys_user</code> 表，不可用时降级到本地 JSON 文件。成功返回 JWT Access Token 及租户信息。</p>
+
+          <div class="sub">请求体 <code>application/json</code></div>
+          <table>
+            <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>username</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>用户名（区分大小写）</td></tr>
+              <tr><td><code>password</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>明文密码，由服务端做 SHA-256 哈希后比对</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "tenant_user1",
+    "password": "yourpassword"
+  }'</pre>
+          </div>
+
+          <div class="sub">响应</div>
+          <div class="rtabs">
+            <div class="rtab active" onclick="switchTab(this,'r-login-200')">200 成功</div>
+            <div class="rtab" onclick="switchTab(this,'r-login-401')">401 失败</div>
+          </div>
+          <div class="rc active" id="r-login-200">
+            <div class="cb">
+              <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+              <pre>{
+  <span class="k">"access_token"</span>: <span class="s">"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."</span>,
+  <span class="k">"token_type"</span>:   <span class="s">"bearer"</span>,
+  <span class="k">"expires_in"</span>:   <span class="n">86400</span>,
+  <span class="k">"username"</span>:     <span class="s">"tenant_user1"</span>,
+  <span class="k">"tenant_id"</span>:    <span class="s">"tenant_abc"</span>,
+  <span class="k">"role"</span>:         <span class="s">"user"</span>
+}</pre>
+            </div>
+          </div>
+          <div class="rc" id="r-login-401">
+            <div class="cb">
+              <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+              <pre>{
+  <span class="k">"detail"</span>: <span class="s">"用户名或密码错误"</span>
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GET /auth/me -->
+      <div class="card" id="get-me">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag GET">GET</span>
+          <span class="card-path">/auth/me</span>
+          <span class="card-sum">获取当前用户信息</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">返回当前登录用户的详细信息，包括用户名、角色、租户ID、显示名、默认智能体等。</p>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl http://localhost:8000/auth/me \
+  -H "Authorization: Bearer &lt;access_token&gt;"</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"username"</span>:      <span class="s">"tenant_user1"</span>,
+  <span class="k">"role"</span>:          <span class="s">"user"</span>,
+  <span class="k">"role_ext"</span>:      <span class="s">"tenant_user"</span>,
+  <span class="k">"tenant_id"</span>:     <span class="s">"tenant_abc"</span>,
+  <span class="k">"display_name"</span>:  <span class="s">"租户A用户"</span>,
+  <span class="k">"default_agent"</span>: <span class="s">"采购Agent"</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 会话管理 ===== -->
+    <div class="section">
+      <div class="sec-title">会话管理</div>
+      <div class="sec-hr"></div>
+
+      <!-- GET /chat/sessions -->
+      <div class="card" id="list-sessions">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag GET">GET</span>
+          <span class="card-path">/chat/sessions</span>
+          <span class="card-sum">获取会话列表</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">返回当前用户名下所有会话，按最近更新时间倒序排列。各租户用户只能看到自己的会话。</p>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl http://localhost:8000/chat/sessions \
+  -H "Authorization: Bearer &lt;access_token&gt;"</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"sessions"</span>: [
+    {
+      <span class="k">"id"</span>:            <span class="s">"a1b2c3d4-e5f6-..."</span>,
+      <span class="k">"title"</span>:         <span class="s">"采购需求咨询"</span>,
+      <span class="k">"created_at"</span>:    <span class="s">"2026-04-11T08:00:00"</span>,
+      <span class="k">"updated_at"</span>:    <span class="s">"2026-04-11T09:30:00"</span>,
+      <span class="k">"model"</span>:         <span class="s">"auto"</span>,
+      <span class="k">"agent"</span>:         <span class="s">"采购Agent"</span>,
+      <span class="k">"message_count"</span>: <span class="n">6</span>,
+      <span class="k">"owner"</span>:         <span class="s">"tenant_user1"</span>
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- POST /chat/sessions -->
+      <div class="card" id="create-session">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag POST">POST</span>
+          <span class="card-path">/chat/sessions</span>
+          <span class="card-sum">新建会话</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">创建一个新会话，返回包含唯一 <code>session_id</code> 的会话对象。后续发送消息时携带此 ID 以关联上下文。</p>
+
+          <div class="sub">请求体 <code>application/json</code></div>
+          <table>
+            <thead><tr><th>字段</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>title</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td><code>"新对话"</code></td><td>会话标题</td></tr>
+              <tr><td><code>model</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td><code>"auto"</code></td><td>模型选择：<code>auto</code> / <code>minimax</code> / <code>qwen</code> / <code>local</code></td></tr>
+              <tr><td><code>agent</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td><code>null</code></td><td>绑定智能体名称，为空则直接调用模型</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X POST http://localhost:8000/chat/sessions \
+  -H "Authorization: Bearer &lt;access_token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "采购咨询",
+    "model": "auto",
+    "agent": "采购Agent"
+  }'</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"session"</span>: {
+    <span class="k">"id"</span>:            <span class="s">"a1b2c3d4-e5f6-7890-abcd-ef1234567890"</span>,
+    <span class="k">"title"</span>:         <span class="s">"采购咨询"</span>,
+    <span class="k">"created_at"</span>:    <span class="s">"2026-04-11T10:00:00"</span>,
+    <span class="k">"updated_at"</span>:    <span class="s">"2026-04-11T10:00:00"</span>,
+    <span class="k">"model"</span>:         <span class="s">"auto"</span>,
+    <span class="k">"agent"</span>:         <span class="s">"采购Agent"</span>,
+    <span class="k">"message_count"</span>: <span class="n">0</span>,
+    <span class="k">"owner"</span>:         <span class="s">"tenant_user1"</span>
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- PUT /chat/sessions/{id}/rename -->
+      <div class="card" id="rename-session">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag PUT">PUT</span>
+          <span class="card-path">/chat/sessions/{session_id}/rename</span>
+          <span class="card-sum">重命名会话</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+
+          <div class="sub">路径参数</div>
+          <table>
+            <thead><tr><th>参数</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>session_id</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>会话 UUID</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求体</div>
+          <table>
+            <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>title</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>新标题，1~50 个字符</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X PUT http://localhost:8000/chat/sessions/&lt;session_id&gt;/rename \
+  -H "Authorization: Bearer &lt;access_token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Q2采购需求"}'</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"session"</span>: { <span class="c">/* 更新后的会话对象 */</span> }
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- DELETE /chat/sessions/{id} -->
+      <div class="card" id="delete-session">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag DELETE">DELETE</span>
+          <span class="card-path">/chat/sessions/{session_id}</span>
+          <span class="card-sum">删除会话</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">删除指定会话及其所有消息记录（内存 + 磁盘文件均清除）。</p>
+
+          <div class="sub">路径参数</div>
+          <table>
+            <thead><tr><th>参数</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>session_id</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>会话 UUID</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X DELETE http://localhost:8000/chat/sessions/&lt;session_id&gt; \
+  -H "Authorization: Bearer &lt;access_token&gt;"</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{ <span class="k">"status"</span>: <span class="s">"ok"</span> }</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- GET /chat/sessions/{id}/messages -->
+      <div class="card" id="get-messages">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag GET">GET</span>
+          <span class="card-path">/chat/sessions/{session_id}/messages</span>
+          <span class="card-sum">获取消息历史</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">获取指定会话的所有消息历史，按时间正序排列。优先从内存获取，内存为空时自动从磁盘文件恢复。只返回 <code>user</code> 和 <code>assistant</code> 角色的非空消息。</p>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl http://localhost:8000/chat/sessions/&lt;session_id&gt;/messages \
+  -H "Authorization: Bearer &lt;access_token&gt;"</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"session"</span>: { <span class="c">/* 会话元数据 */</span> },
+  <span class="k">"messages"</span>: [
+    { <span class="k">"role"</span>: <span class="s">"user"</span>,      <span class="k">"content"</span>: <span class="s">"最近有哪些药品需要补货？"</span> },
+    { <span class="k">"role"</span>: <span class="s">"assistant"</span>, <span class="k">"content"</span>: <span class="s">"根据库存数据，以下药品..."</span> }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- DELETE /chat/sessions/{id}/messages -->
+      <div class="card" id="clear-messages">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag DELETE">DELETE</span>
+          <span class="card-path">/chat/sessions/{session_id}/messages</span>
+          <span class="card-sum">清空会话消息</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">清空指定会话的所有消息（内存 + 磁盘），但保留会话本身的元数据（标题、创建时间等）。</p>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X DELETE http://localhost:8000/chat/sessions/&lt;session_id&gt;/messages \
+  -H "Authorization: Bearer &lt;access_token&gt;"</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{ <span class="k">"status"</span>: <span class="s">"ok"</span> }</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 对话接口 ===== -->
+    <div class="section">
+      <div class="sec-title">对话接口</div>
+      <div class="sec-hr"></div>
+
+      <!-- POST /chat/stream -->
+      <div class="card open" id="chat-stream">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag POST">POST</span>
+          <span class="card-path">/chat/stream</span>
+          <span class="card-sum">流式对话（SSE）</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">基于 Server-Sent Events 的流式对话接口。支持模型直连和智能体调用，实时推送 Agent 思考步骤（工具调用/工具结果）和文本增量。</p>
+
+          <div class="sub">请求体 <code>application/json</code></div>
+          <table>
+            <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>message</code><span class="req">必填</span></td><td><span class="typ">string</span></td><td>用户消息内容</td></tr>
+              <tr><td><code>session_id</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td>会话ID（UUID）；不传则自动生成新会话</td></tr>
+              <tr><td><code>model</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td><code>auto</code> / <code>minimax</code> / <code>qwen</code> / <code>local</code> / <code>agent:名称</code></td></tr>
+              <tr><td><code>agent</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td>智能体名称（优先于 model 字段）</td></tr>
+              <tr><td><code>title</code><span class="opt">可选</span></td><td><span class="typ">string</span></td><td>首次创建会话时的标题</td></tr>
+              <tr><td><code>prompt_variables</code><span class="opt">可选</span></td><td><span class="typ">object</span></td><td>传入 Agent 的提示词变量，如 <code>{"company":"医药A","date_range":"Q1"}</code></td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JavaScript (fetch)</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>const resp = await fetch('/chat/stream', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + token
+  },
+  body: JSON.stringify({
+    message: '帮我查一下最近库存不足的药品',
+    session_id: 'a1b2c3d4-...',
+    agent: '采购Agent'
+  })
+});
+
+const reader = resp.body.getReader();
+const decoder = new TextDecoder();
+
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  const lines = decoder.decode(value).split('\n');
+  for (const line of lines) {
+    if (!line.startsWith('data: ')) continue;
+    const event = JSON.parse(line.slice(6));
+    if (event.type === 'delta') process.stdout.write(event.content);
+    if (event.type === 'done') console.log('\n完成，模型：', event.model_used);
+  }
+}</pre>
+          </div>
+
+          <div class="sub">SSE 事件类型</div>
+          <table>
+            <thead><tr><th>type</th><th>说明</th><th>关键字段</th></tr></thead>
+            <tbody>
+              <tr><td><code>thinking</code></td><td>Agent 开始思考</td><td><code>agent</code></td></tr>
+              <tr><td><code>tool_call</code></td><td>Agent 调用工具</td><td><code>tool</code>, <code>input</code></td></tr>
+              <tr><td><code>tool_result</code></td><td>工具返回结果</td><td><code>tool</code>, <code>output</code></td></tr>
+              <tr><td><code>delta</code></td><td>文本增量（流式输出）</td><td><code>content</code></td></tr>
+              <tr><td><code>done</code></td><td>本轮对话结束</td><td><code>model_used</code>, <code>session</code></td></tr>
+              <tr><td><code>error</code></td><td>发生错误</td><td><code>message</code></td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub">SSE 事件示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">SSE 事件流</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>data: {"type":"thinking","agent":"采购Agent","content":""}
+
+data: {"type":"tool_call","agent":"采购Agent","tool":"query_inventory","input":"低库存药品查询"}
+
+data: {"type":"tool_result","agent":"采购Agent","tool":"query_inventory","output":"共找到 5 种低库存..."}
+
+data: {"type":"delta","content":"根据最新库存数据，"}
+
+data: {"type":"delta","content":"以下 5 种药品库存不足：\n\n1. **阿莫西林胶囊** ..."}
+
+data: {"type":"done","model_used":"minimax","session":{"id":"...","title":"库存查询","message_count":2}}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- POST /chat/send -->
+      <div class="card" id="chat-send">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag POST">POST</span>
+          <span class="card-path">/chat/send</span>
+          <span class="card-sum">普通对话（非流式）</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">同步等待完整回复，适合简单问答或后端服务调用场景，请求体与 <code>/chat/stream</code> 相同。</p>
+
+          <div class="sub">请求示例</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">cURL</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>curl -X POST http://localhost:8000/chat/send \
+  -H "Authorization: Bearer &lt;access_token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "今天的采购单有几条？",
+    "session_id": "a1b2c3d4-...",
+    "agent": "采购Agent"
+  }'</pre>
+          </div>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"session_id"</span>:  <span class="s">"a1b2c3d4-..."</span>,
+  <span class="k">"reply"</span>:       <span class="s">"今天共有 12 条采购单，其中..."</span>,
+  <span class="k">"model_used"</span>:  <span class="s">"minimax"</span>,
+  <span class="k">"session"</span>:     { <span class="c">/* 更新后的会话元数据 */</span> }
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- GET /chat/models -->
+      <div class="card" id="get-models">
+        <div class="card-header" onclick="toggle(this)">
+          <span class="method-tag GET">GET</span>
+          <span class="card-path">/chat/models</span>
+          <span class="card-sum">获取可用模型和智能体列表</span>
+          <span class="expand">▼</span>
+        </div>
+        <div class="card-body">
+          <span class="auth-tag auth-jwt">🔒 Bearer Token</span>
+          <p class="desc">返回前端选择器所需的可用模型列表和智能体列表，以 <code>group</code> 字段区分分类。</p>
+
+          <div class="sub">响应 200</div>
+          <div class="cb">
+            <div class="cb-hdr"><span class="cb-lang">JSON</span><button class="cp-btn" onclick="cp(this)">复制</button></div>
+            <pre>{
+  <span class="k">"models"</span>: [
+    {
+      <span class="k">"value"</span>:       <span class="s">"auto"</span>,
+      <span class="k">"label"</span>:       <span class="s">"🤖 自动路由（推荐）"</span>,
+      <span class="k">"group"</span>:       <span class="s">"模型"</span>,
+      <span class="k">"description"</span>: <span class="s">"根据场景自动选择最优模型"</span>
+    },
+    {
+      <span class="k">"value"</span>:     <span class="s">"minimax"</span>,
+      <span class="k">"label"</span>:     <span class="s">"MiniMax-M2.7"</span>,
+      <span class="k">"group"</span>:     <span class="s">"模型"</span>,
+      <span class="k">"available"</span>: <span class="b">true</span>
+    },
+    {
+      <span class="k">"value"</span>:       <span class="s">"agent:采购Agent"</span>,
+      <span class="k">"label"</span>:       <span class="s">"🧠 采购Agent"</span>,
+      <span class="k">"group"</span>:       <span class="s">"智能体"</span>,
+      <span class="k">"description"</span>: <span class="s">"医药采购全流程智能助手"</span>
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 错误码 -->
+    <div class="section">
+      <div class="sec-title">错误码说明</div>
+      <div class="sec-hr"></div>
+      <table>
+        <thead><tr><th>HTTP 状态码</th><th>场景</th><th>detail 示例</th></tr></thead>
+        <tbody>
+          <tr><td><code>200</code></td><td>请求成功</td><td>—</td></tr>
+          <tr><td><code>400</code></td><td>请求参数错误</td><td>用户名已存在 / role 只能为 admin 或 user</td></tr>
+          <tr><td><code>401</code></td><td>未认证 / Token 无效或过期</td><td>用户名或密码错误 / Token 已过期</td></tr>
+          <tr><td><code>403</code></td><td>权限不足</td><td>无权访问该会话 / 需要管理员权限</td></tr>
+          <tr><td><code>404</code></td><td>资源不存在</td><td>会话不存在 / 用户不存在</td></tr>
+          <tr><td><code>500</code></td><td>服务端错误</td><td>具体错误信息</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function toggle(header) {
+  const card = header.parentElement;
+  card.classList.toggle('open');
+}
+
+function switchTab(tab, targetId) {
+  const parent = tab.closest('.card-body') || tab.parentElement.parentElement;
+  parent.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+  parent.querySelectorAll('.rc').forEach(c => c.classList.remove('active'));
+  tab.classList.add('active');
+  const target = document.getElementById(targetId);
+  if (target) target.classList.add('active');
+}
+
+function cp(btn) {
+  const pre = btn.closest('.cb').querySelector('pre');
+  const text = pre.innerText || pre.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = '复制', 1500);
+  });
+}
+
+// 侧边栏高亮
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      document.querySelectorAll('.sidebar-link').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { rootMargin: '-60px 0px -70% 0px' });
+
+document.querySelectorAll('[id]').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

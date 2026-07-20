@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库管理 - 医药供应链 AI 平台</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #eff6ff;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --text: #1e293b;
+  --text-sec: #475569;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+}
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); }
+
+/* ── 顶栏（独立访问时显示）── */
+.topbar {
+  background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%);
+  color: #fff; padding: 0 28px; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2); flex-shrink: 0;
+}
+.topbar .logo { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.topbar .nav a { color: rgba(255,255,255,.8); text-decoration: none; margin-left: 20px; font-size: 13.5px; transition: color .15s; }
+.topbar .nav a:hover, .topbar .nav a.active { color: #fff; }
+
+/* ── 主容器 ── */
+.page-wrap { display: flex; flex-direction: column; height: 100%; }
+.page-body { flex: 1; display: flex; overflow: hidden; }
+
+/* ── 左侧面板 ── */
+.left-panel {
+  width: 320px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--card);
+  overflow-y: auto;
+}
+.left-panel-inner { padding: 20px 16px; }
+
+/* ── 右侧主区 ── */
+.right-panel {
+  flex: 1; display: flex; flex-direction: column;
+  overflow: hidden; background: var(--bg);
+}
+
+/* ── 统计条 ── */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; padding: 16px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.stat-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius);
+  background: var(--bg); border: 1px solid var(--border);
+  transition: box-shadow .15s;
+}
+.stat-card:hover { box-shadow: var(--shadow); }
+.stat-icon { font-size: 24px; line-height: 1; }
+.stat-num { font-size: 22px; font-weight: 700; color: var(--primary); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Tab 栏 ── */
+.tab-nav {
+  display: flex; align-items: center; gap: 4px;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 7px 16px; border-radius: 8px 8px 0 0;
+  font-size: 13px; cursor: pointer;
+  border: 1px solid transparent; border-bottom: none;
+  color: var(--text-muted); background: transparent;
+  transition: all .15s; white-space: nowrap;
+  position: relative; bottom: -1px;
+}
+.tab-btn:hover { color: var(--text-sec); background: var(--bg); }
+.tab-btn.active {
+  color: var(--primary); font-weight: 600;
+  background: var(--bg); border-color: var(--border);
+}
+.tab-content-wrap { flex: 1; overflow-y: auto; padding: 20px; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ── 卡片 ── */
+.card {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.card-body { padding: 16px 18px; }
+
+/* ── 上传区 ── */
+.drop-zone {
+  border: 2px dashed #c7d2fe; border-radius: var(--radius);
+  padding: 28px 16px; text-align: center; cursor: pointer;
+  transition: all .2s; background: #fafbff; margin-bottom: 14px;
+}
+.drop-zone:hover, .drop-zone.drag { border-color: var(--primary); background: var(--primary-light); }
+.drop-zone .dz-icon { font-size: 32px; margin-bottom: 8px; }
+.drop-zone .dz-text { font-size: 13.5px; color: var(--text-sec); font-weight: 500; }
+.drop-zone .dz-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+.drop-zone input[type=file] { display: none; }
+
+.file-preview {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px; margin-bottom: 12px;
+  font-size: 13px; display: none; align-items: center; gap: 8px;
+}
+.file-preview .file-name { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-preview .file-size { color: var(--text-muted); flex-shrink: 0; font-size: 12px; }
+.file-preview .file-remove { cursor: pointer; color: var(--danger); font-size: 15px; }
+
+.form-label { font-size: 12.5px; font-weight: 500; color: var(--text-sec); margin-bottom: 5px; display: block; }
+.form-select, .form-input {
+  width: 100%; padding: 8px 11px; border: 1.5px solid var(--border);
+  border-radius: 7px; font-size: 13.5px; outline: none; background: var(--card);
+  color: var(--text); transition: border-color .2s;
+}
+.form-select:focus, .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.form-row { margin-bottom: 12px; }
+
+.progress-wrap { display: none; margin-top: 8px; }
+.progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 3px; width: 0%; transition: width .3s; }
+.progress-text { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+/* ── 按钮 ── */
+.btn {
+  padding: 8px 16px; border-radius: 7px; font-size: 13.5px;
+  font-weight: 500; cursor: pointer; border: none; transition: all .15s;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: #fff; width: 100%; justify-content: center; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #059669; }
+.btn-outline { background: transparent; color: var(--text-sec); border: 1.5px solid var(--border); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.btn-danger-soft { background: #fee2e2; color: #dc2626; border: none; }
+.btn-danger-soft:hover { background: #fecaca; }
+.btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 6px; }
+
+/* ── 初始化入库横幅 ── */
+.init-banner {
+  background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+  border: 1px solid #bfdbfe; border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.init-banner-text { font-size: 13px; color: #1d4ed8; line-height: 1.5; }
+.init-banner-text strong { display: block; margin-bottom: 2px; font-size: 13.5px; }
+
+/* ── 文档列表 ── */
+.doc-list { min-height: 160px; }
+.doc-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  border: 1px solid var(--border); margin-bottom: 8px;
+  background: var(--card); transition: background .15s;
+}
+.doc-item:hover { background: #f8fafc; }
+.doc-icon { font-size: 20px; flex-shrink: 0; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-size: 13.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.doc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.badge { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500; flex-shrink: 0; }
+.badge-compliance { background: #dbeafe; color: #1d4ed8; }
+.badge-drug_info { background: #d1fae5; color: #065f46; }
+.badge-supply_chain { background: #fef3c7; color: #92400e; }
+.badge-business { background: #ede9fe; color: #5b21b6; }
+.badge-gray { background: #f3f4f6; color: #6b7280; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.empty-state .empty-icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+.list-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+}
+.category-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-tab {
+  padding: 5px 12px; border-radius: 16px; font-size: 12.5px;
+  cursor: pointer; border: 1.5px solid var(--border); color: var(--text-sec);
+  transition: all .15s; user-select: none; background: var(--card);
+}
+.cat-tab:hover { border-color: var(--primary); color: var(--primary); }
+.cat-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ── 检索 ── */
+.search-bar { display: flex; margin-bottom: 14px; }
+.search-input {
+  flex: 1; padding: 9px 13px; border: 1.5px solid var(--border);
+  border-radius: 7px 0 0 7px; font-size: 13.5px; outline: none;
+  border-right: none; background: var(--card); color: var(--text);
+  transition: border-color .2s;
+}
+.search-input:focus { border-color: var(--primary); }
+.btn-search {
+  background: var(--primary); color: #fff; border: none;
+  border-radius: 0 7px 7px 0; padding: 0 18px; font-size: 13.5px;
+  cursor: pointer; transition: background .15s; white-space: nowrap;
+}
+.btn-search:hover { background: var(--primary-dark); }
+
+.result-item {
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 13px 15px; margin-bottom: 10px; background: var(--card);
+  transition: box-shadow .15s;
+}
+.result-item:hover { box-shadow: var(--shadow); }
+.result-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.result-score {
+  display: inline-flex; align-items: center;
+  font-size: 11.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 10px;
+}
+.score-high { background: #d1fae5; color: #065f46; }
+.score-mid { background: #fef3c7; color: #92400e; }
+.score-low { background: #fee2e2; color: #7f1d1d; }
+.result-source { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+.result-content {
+  font-size: 13px; color: #374151; line-height: 1.65;
+  margin-top: 7px; white-space: pre-wrap;
+  max-height: 100px; overflow: hidden;
+}
+.result-content.expand { max-height: none; }
+.expand-btn { font-size: 12px; color: var(--primary); cursor: pointer; margin-top: 4px; display: inline-block; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: #1e293b; color: #fff; padding: 11px 18px;
+  border-radius: 9px; font-size: 13.5px; z-index: 9999;
+  box-shadow: 0 4px 20px rgba(0,0,0,.2); display: none; max-width: 360px; line-height: 1.5;
+}
+.toast.success { background: #065f46; border-left: 4px solid #10b981; }
+.toast.error { background: #7f1d1d; border-left: 4px solid #ef4444; }
+.toast.info { background: #1e3a5f; border-left: 4px solid #2563eb; }
+
+.spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Embed mode ── */
+body.embed-mode .topbar { display: none !important; }
+html.embed-mode, body.embed-mode { height: 100%; }
+body.embed-mode .page-wrap { height: 100vh; }
+
+@media (max-width: 900px) {
+  .page-body { flex-direction: column; }
+  .left-panel { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 340px; }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- 顶栏（独立访问时显示） -->
+  <div class="topbar">
+    <div class="logo">💊 医药供应链 AI 平台</div>
+    <div class="nav">
+      <a href="config.html">系统配置</a>
+      <a href="rag.html" class="active">知识库</a>
+      <a href="/docs" target="_blank">API 文档</a>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- ── 左侧：上传面板 ── -->
+    <div class="left-panel">
+      <div class="left-panel-inner">
+
+        <!-- 初始化入库提示 -->
+        <div class="init-banner" id="initBanner">
+          <div class="init-banner-text">
+            <strong>📂 检测到预置文档</strong>
+            系统内置了合规、药品、供应链、业务文档，点击一键导入知识库
+          </div>
+          <button class="btn btn-success btn-sm" onclick="initKB(this)" style="flex-shrink:0">
+            一键初始化
+          </button>
+        </div>
+
+        <!-- 上传文档 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📤 上传文档</div>
+          </div>
+          <div class="card-body">
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+              <div class="dz-icon">📂</div>
+              <div class="dz-text">点击或拖拽文件到此处</div>
+              <div class="dz-hint">PDF · Word · Excel · TXT · Markdown</div>
+              <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.xlsx,.xls,.txt,.md" onchange="onFileSelect(this)">
+            </div>
+
+            <div class="file-preview" id="filePreview">
+              <span id="previewName" class="file-name"></span>
+              <span id="previewSize" class="file-size"></span>
+              <span class="file-remove" onclick="clearFile()">✕</span>
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">知识分类 <span style="color:var(--danger)">*</span></label>
+              <select class="form-select" id="uploadCategory">
+                <option value="compliance">📋 合规类 — GSP法规、追溯</option>
+                <option value="drug_info">💊 药品类 — 说明书、效期</option>
+                <option value="supply_chain">🚚 供应链类 — 采购、仓储</option>
+                <option value="business">💼 业务类 — 对账、审批</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">租户 ID <span style="color:var(--text-muted);font-weight:400;font-size:12px">可选 — 留空则归属当前登录租户</span></label>
+              <input type="text" class="form-input" id="uploadTenantId" placeholder="留空自动使用当前租户">
+            </div>
+
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="progress-text" id="progressText">上传中...</div>
+            </div>
+
+            <button class="btn btn-primary" id="uploadBtn" onclick="uploadDoc()" style="margin-top:8px">
+              ⬆️ 上传到知识库
+            </button>
+          </div>
+        </div>
+
+        <!-- 文档来源建议 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💡 文档获取建议</div>
+          </div>
+          <div class="card-body" style="font-size:13px;line-height:1.7;color:var(--text-sec)">
+            <div style="margin-bottom:10px">
+              <span class="badge badge-compliance" style="margin-right:6px">合规类</span>
+              <a href="https://www.nmpa.gov.cn/" target="_blank" style="color:var(--primary)">国家药监局</a>下载 GSP 规范、各省政策法规
+            </div>
+            <div style="margin-bottom:10px">
+              <span class="badge badge-drug_info" style="margin-right:6px">药品类</span>
+              药品说明书 PDF、<a href="https://db.yaozh.com/" target="_blank" style="color:var(--primary)">药智数据</a>导出、医保目录
+            </div>
+            <div style="margin-bottom:10px">
+              <span class="badge badge-supply_chain" style="margin-right:6px">供应链</span>
+              公司 SOP 操作手册、仓储养护规程、供应商标准
+            </div>
+            <div>
+              <span class="badge badge-business" style="margin-right:6px">业务类</span>
+              回款账期、财务对账规程、价格管理规定
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;background:#fffbeb;border-radius:7px;border:1px solid #fde68a;font-size:12px;color:#78350f;line-height:1.6">
+              💡 先从公司现有 Word/Excel 文档入手，合规部和财务部的操作手册最能提升 AI 响应质量。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 右侧：文档列表 + 检索 ── -->
+    <div class="right-panel">
+
+      <!-- 统计条 -->
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <div>
+            <div class="stat-num" id="cnt-compliance">-</div>
+            <div class="stat-label">合规文档</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div>
+            <div class="stat-num" id="cnt-drug_info">-</div>
+            <div class="stat-label">药品信息</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🚚</div>
+          <div>
+            <div class="stat-num" id="cnt-supply_chain">-</div>
+            <div class="stat-label">供应链规范</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💼</div>
+          <div>
+            <div class="stat-num" id="cnt-business">-</div>
+            <div class="stat-label">业务规则</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 导航 -->
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab(this,'list')">📚 已入库文档</button>
+        <button class="tab-btn" onclick="switchTab(this,'search')">🔍 检索测试</button>
+      </div>
+
+      <div class="tab-content-wrap">
+
+        <!-- 文档列表 Tab -->
+        <div class="tab-pane active" id="tab-list">
+          <div class="list-toolbar">
+            <div class="category-tabs">
+              <div class="cat-tab active" onclick="switchCatTab(this, '')">全部</div>
+              <div class="cat-tab" onclick="switchCatTab(this, 'compliance')">📋 合规</div>
+              <div class="cat-tab" onclick="switchCatTab(this, 'drug_info')">💊 药品</div>
+              <div class="cat-tab" onclick="switchCatTab(this, 'supply_chain')">🚚 供应链</div>
+              <div class="cat-tab" onclick="switchCatTab(this, 'business')">💼 业务</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadDocs()">🔄 刷新</button>
+          </div>
+          <div class="doc-list" id="docList">
+            <div class="empty-state"><div class="empty-icon">📭</div><p>暂无文档</p></div>
+          </div>
+        </div>
+
+        <!-- 检索测试 Tab -->
+        <div class="tab-pane" id="tab-search">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔍 知识检索测试</div>
+            </div>
+            <div class="card-body">
+              <div class="search-bar">
+                <input class="search-input" type="text" id="searchInput"
+                  placeholder="例如：GSP仓储温湿度要求、冷链运输标准..."
+                  onkeydown="if(event.key==='Enter')doSearch()">
+                <button class="btn-search" onclick="doSearch()">检索</button>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <div class="form-row" style="flex:1;margin-bottom:0">
+                  <select class="form-select" id="searchCategory" style="font-size:13px;padding:7px 11px">
+                    <option value="">🔎 全部分类</option>
+                    <option value="compliance">📋 合规类</option>
+                    <option value="drug_info">💊 药品类</option>
+                    <option value="supply_chain">🚚 供应链类</option>
+                    <option value="business">💼 业务类</option>
+                  </select>
+                </div>
+                <div class="form-row" style="flex:1;margin-bottom:0">
+                  <input type="text" class="form-input" id="searchTenantId"
+                    placeholder="租户 ID 过滤（可选）" style="font-size:13px;padding:7px 11px">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="searchResults">
+            <div class="empty-state">
+              <div class="empty-icon">🔍</div>
+              <p>输入问题后点击检索</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = '';
+let currentCategory = '';
+
+// ── Token ────────────────────────────────────────────────
+function _getToken() {
+  try { if (window.parent && window.parent._AI_TOKEN) return window.parent._AI_TOKEN; } catch(e) {}
+  return sessionStorage.getItem('ai_token') || localStorage.getItem('ai_token') || '';
+}
+let _token = _getToken();
+
+async function ensureToken() {
+  _token = _getToken();
+  if (_token) return _token;
+  try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+  return '';
+}
+
+async function apiFetch(url, opts = {}) {
+  const token = await ensureToken();
+  opts.headers = Object.assign({}, opts.headers, token ? { Authorization: 'Bearer ' + token } : {});
+  const res = await fetch(BASE + url, opts);
+  if (res.status === 401) {
+    sessionStorage.clear(); localStorage.clear();
+    try { window.top.postMessage({ type: 'unauthorized' }, '*'); } catch(e) {}
+    try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+  }
+  return res;
+}
+
+// ── 常量 ─────────────────────────────────────────────────
+const CATEGORY_MAP = {
+  compliance:   { label: '合规', badge: 'badge-compliance', icon: '📋' },
+  drug_info:    { label: '药品', badge: 'badge-drug_info',  icon: '💊' },
+  supply_chain: { label: '供应链', badge: 'badge-supply_chain', icon: '🚚' },
+  business:     { label: '业务', badge: 'badge-business', icon: '💼' },
+};
+const EXT_ICONS = { pdf:'📄', docx:'📝', doc:'📝', xlsx:'📊', xls:'📊', txt:'📃', md:'📃' };
+
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.className = 'toast ' + type; t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 3500);
+}
+
+// ── Tab 切换 ─────────────────────────────────────────────
+function switchTab(btn, name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function switchCatTab(el, cat) {
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentCategory = cat;
+  loadDocs(cat);
+}
+
+// ── 文件选择 ─────────────────────────────────────────────
+function onFileSelect(input) {
+  const file = input.files[0]; if (!file) return;
+  document.getElementById('previewName').textContent = file.name;
+  document.getElementById('previewSize').textContent = formatSize(file.size);
+  document.getElementById('filePreview').style.display = 'flex';
+}
+function clearFile() {
+  document.getElementById('fileInput').value = '';
+  document.getElementById('filePreview').style.display = 'none';
+}
+function formatSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+// 拖拽
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer(); dt.items.add(file);
+    const input = document.getElementById('fileInput');
+    input.files = dt.files; onFileSelect(input);
+  }
+});
+
+// ── 一键初始化入库 ────────────────────────────────────────
+async function initKB(btn) {
+  if (!confirm('将扫描 data/docs/ 目录中的预置文档并导入知识库，可能需要数分钟（取决于文档数量），确认？')) return;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 初始化中...';
+  try {
+    const res = await apiFetch('/rag/init', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      showToast(`✅ 初始化完成：新增 ${data.added} 个文档，跳过 ${data.skipped} 个（已存在）${data.errors ? '，失败 ' + data.errors + ' 个' : ''}`, 'success');
+      document.getElementById('initBanner').style.display = 'none';
+      loadDocs(); loadStats();
+    } else {
+      showToast('初始化失败: ' + (data.detail || JSON.stringify(data)), 'error');
+      btn.disabled = false; btn.textContent = '一键初始化';
+    }
+  } catch(e) {
+    showToast('请求失败: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = '一键初始化';
+  }
+}
+
+// ── 上传文档 ─────────────────────────────────────────────
+async function uploadDoc() {
+  const fileInput = document.getElementById('fileInput');
+  const category = document.getElementById('uploadCategory').value;
+  if (!fileInput.files[0]) { showToast('请先选择文件', 'error'); return; }
+
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 上传中...';
+
+  const progressWrap = document.getElementById('progressWrap');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  progressWrap.style.display = 'block';
+
+  let prog = 0;
+  const timer = setInterval(() => {
+    prog = Math.min(prog + Math.random() * 15, 85);
+    progressFill.style.width = prog + '%';
+  }, 200);
+
+  const formData = new FormData();
+  formData.append('file', fileInput.files[0]);
+  formData.append('category', category);
+  const tenantId = document.getElementById('uploadTenantId').value.trim();
+  if (tenantId) formData.append('tenant_id', tenantId);
+
+  try {
+    const res = await apiFetch('/rag/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    clearInterval(timer);
+    if (res.ok) {
+      progressFill.style.width = '100%';
+      progressText.textContent = `✅ 导入成功，共 ${data.document?.chunk_count || 0} 个知识片段`;
+      showToast('文档上传成功！', 'success');
+      clearFile();
+      setTimeout(() => { progressWrap.style.display = 'none'; progressFill.style.width = '0%'; }, 2500);
+      loadDocs(); loadStats();
+    } else {
+      progressFill.style.width = '0%';
+      progressText.textContent = '上传失败';
+      showToast('上传失败: ' + (data.detail || JSON.stringify(data)), 'error');
+    }
+  } catch(e) {
+    clearInterval(timer);
+    showToast('请求失败: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '⬆️ 上传到知识库';
+  }
+}
+
+// ── 文档列表 ─────────────────────────────────────────────
+async function loadDocs(cat = currentCategory) {
+  const url = '/rag/documents' + (cat ? '?category=' + cat : '');
+  try {
+    const res = await apiFetch(url);
+    const data = await res.json();
+    renderDocs(data.documents || []);
+  } catch(e) { console.warn('加载文档失败:', e); }
+}
+
+function renderDocs(docs) {
+  const container = document.getElementById('docList');
+  if (!docs.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>该分类暂无文档，请上传或点击一键初始化</p></div>';
+    return;
+  }
+  container.innerHTML = docs.map(d => {
+    const cat = CATEGORY_MAP[d.category] || { label: d.category, badge: 'badge-gray', icon: '📄' };
+    const ext = (d.filename.split('.').pop() || '').toLowerCase();
+    const icon = EXT_ICONS[ext] || '📄';
+    const time = d.upload_time ? new Date(d.upload_time).toLocaleDateString('zh-CN') : '';
+    return `
+      <div class="doc-item">
+        <div class="doc-icon">${icon}</div>
+        <div class="doc-info">
+          <div class="doc-name" title="${d.filename}">${d.filename}</div>
+          <div class="doc-meta">${d.chunk_count} 个片段${time ? ' · ' + time : ''}</div>
+        </div>
+        <span class="badge ${cat.badge}">${cat.icon} ${cat.label}</span>
+        <div class="doc-actions">
+          <button class="btn btn-danger-soft btn-sm" onclick="deleteDoc('${d.doc_id}', this)">删除</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── 删除文档 ─────────────────────────────────────────────
+async function deleteDoc(docId, btn) {
+  if (!confirm('确认删除？删除后相关知识片段将无法检索。')) return;
+  btn.textContent = '删除中...'; btn.disabled = true;
+  try {
+    const res = await apiFetch('/rag/documents/' + docId, { method: 'DELETE' });
+    if (res.ok) {
+      showToast('文档已删除', 'success');
+      loadDocs(); loadStats();
+    } else {
+      showToast('删除失败', 'error');
+      btn.textContent = '删除'; btn.disabled = false;
+    }
+  } catch(e) {
+    showToast('请求失败: ' + e.message, 'error');
+    btn.textContent = '删除'; btn.disabled = false;
+  }
+}
+
+// ── 统计数量（使用新接口）────────────────────────────────
+async function loadStats() {
+  try {
+    const res = await apiFetch('/rag/stats');
+    if (!res.ok) { fallbackLoadStats(); return; }
+    const data = await res.json();
+    ['compliance','drug_info','supply_chain','business'].forEach(cat => {
+      const el = document.getElementById('cnt-' + cat);
+      if (el) el.textContent = data[cat]?.count ?? 0;
+    });
+    // 如果统计全为 0，显示初始化横幅
+    const total = (data.total?.count ?? 0);
+    document.getElementById('initBanner').style.display = total === 0 ? '' : 'none';
+  } catch(e) {
+    fallbackLoadStats();
+  }
+}
+
+async function fallbackLoadStats() {
+  const cats = ['compliance','drug_info','supply_chain','business'];
+  for (const cat of cats) {
+    try {
+      const res = await apiFetch('/rag/documents?category=' + cat);
+      const data = await res.json();
+      const el = document.getElementById('cnt-' + cat);
+      if (el) el.textContent = data.count ?? 0;
+    } catch {}
+  }
+}
+
+// ── 检索测试 ─────────────────────────────────────────────
+async function doSearch() {
+  const query = document.getElementById('searchInput').value.trim();
+  const cat = document.getElementById('searchCategory').value;
+  if (!query) { showToast('请输入检索内容', 'error'); return; }
+
+  const container = document.getElementById('searchResults');
+  container.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-muted)"><span class="spinner" style="border-top-color:#94a3b8"></span><span style="margin-left:8px;font-size:13px">检索中...</span></div>';
+
+  try {
+    let url = `/rag/search?query=${encodeURIComponent(query)}&top_k=5`;
+    if (cat) url += '&category=' + cat;
+    const searchTenant = document.getElementById('searchTenantId').value.trim();
+    if (searchTenant) url += '&tenant_id=' + encodeURIComponent(searchTenant);
+    const res = await apiFetch(url, { method: 'POST' });
+    const data = await res.json();
+    renderResults(data.results || []);
+  } catch(e) {
+    container.innerHTML = `<div style="color:var(--danger);padding:16px;font-size:13px">请求失败: ${e.message}</div>`;
+  }
+}
+
+function renderResults(results) {
+  const container = document.getElementById('searchResults');
+  if (!results.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>未找到相关知识片段，请先上传文档或初始化知识库</p></div>';
+    return;
+  }
+  container.innerHTML = results.map((r, i) => {
+    const scoreClass = r.score >= 0.7 ? 'score-high' : r.score >= 0.4 ? 'score-mid' : 'score-low';
+    const cat = CATEGORY_MAP[r.category] || { label: r.category, icon: '📄', badge: 'badge-gray' };
+    return `
+      <div class="result-item">
+        <div class="result-meta">
+          <span class="result-score ${scoreClass}">相似度 ${(r.score*100).toFixed(0)}%</span>
+          <span class="badge badge-${r.category}">${cat.icon} ${cat.label}</span>
+        </div>
+        <div class="result-source">📄 来源：${r.source}</div>
+        <div class="result-content" id="rc-${i}">${escHtml(r.content)}</div>
+        <span class="expand-btn" onclick="toggleExpand('rc-${i}',this)">展开全文 ▾</span>
+      </div>`;
+  }).join('');
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toggleExpand(id, btn) {
+  const el = document.getElementById(id);
+  const expanded = el.classList.toggle('expand');
+  btn.textContent = expanded ? '收起 ▴' : '展开全文 ▾';
+}
+
+// ── 初始化 ───────────────────────────────────────────────
+if (new URLSearchParams(location.search).get('embed') === '1') {
+  document.body.classList.add('embed-mode');
+  document.documentElement.classList.add('embed-mode');
+}
+loadDocs();
+loadStats();
+</script>
+</body>
+</html>

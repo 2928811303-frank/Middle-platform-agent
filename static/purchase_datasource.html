@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据源管理 - AI 智能体平台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f1f5f9; color: #1e293b; }
+  body.embed-mode { overflow-y: auto; }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 28px 28px 60px; }
+
+  /* 页头 */
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+  .page-header-left h1 { font-size: 18px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+  .page-header-left p { font-size: 13px; color: #64748b; margin-top: 4px; }
+
+  /* 按钮 */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; font-size: 13.5px;
+    font-weight: 500; cursor: pointer; border: none; transition: all .15s; font-family: inherit;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #fff; color: #475569; border: 1.5px solid #e2e8f0; }
+  .btn-secondary:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+  .btn-danger { background: #fff; color: #ef4444; border: 1.5px solid #fca5a5; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-success { background: #10b981; color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-warning { background: #f59e0b; color: #fff; }
+  .btn-warning:hover { background: #d97706; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+  /* 卡片 */
+  .card {
+    background: #fff; border-radius: 12px; border: 1.5px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05); margin-bottom: 20px;
+  }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 7px; }
+  .card-body { padding: 20px; }
+
+  /* 类型筛选器 */
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .filter-btn {
+    padding: 5px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; border: 1.5px solid #e2e8f0; background: #fff; color: #64748b;
+    transition: all .15s; font-family: inherit;
+  }
+  .filter-btn:hover { border-color: #93c5fd; color: #2563eb; }
+  .filter-btn.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+
+  /* 数据源列表 */
+  .ds-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .ds-item {
+    border: 1.5px solid #e2e8f0; border-radius: 10px;
+    padding: 16px 18px; background: #fff;
+    display: flex; align-items: flex-start; gap: 14px;
+    transition: all .15s;
+  }
+  .ds-item:hover { border-color: #bfdbfe; box-shadow: 0 2px 12px rgba(37,99,235,.07); }
+  .ds-item.active-source { border-color: #2563eb; background: #f0f7ff; }
+
+  .ds-icon {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .ds-icon.erp   { background: #eff6ff; }
+  .ds-icon.json  { background: #f0fdf4; }
+  .ds-icon.csv   { background: #fefce8; }
+  .ds-icon.db    { background: #fdf4ff; }
+
+  .ds-info { flex: 1; min-width: 0; }
+  .ds-name { font-size: 14px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ds-desc { font-size: 12px; color: #64748b; margin-top: 3px; }
+  .ds-meta { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .ds-meta-item { font-size: 11.5px; color: #94a3b8; display: flex; align-items: center; gap: 4px; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500;
+  }
+  .badge-blue    { background: #dbeafe; color: #1d4ed8; }
+  .badge-green   { background: #d1fae5; color: #065f46; }
+  .badge-yellow  { background: #fef9c3; color: #854d0e; }
+  .badge-purple  { background: #f3e8ff; color: #7e22ce; }
+  .badge-active  { background: #dcfce7; color: #15803d; }
+  .badge-inactive{ background: #f1f5f9; color: #94a3b8; }
+
+  .ds-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* 空状态 */
+  .empty-state { text-align: center; padding: 48px 20px; color: #94a3b8; }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; margin-bottom: 6px; color: #64748b; }
+  .empty-state span { font-size: 12px; }
+
+  /* 预览区 */
+  .preview-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .preview-table th {
+    background: #f8fafc; padding: 8px 12px; text-align: left;
+    font-weight: 600; color: #475569; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap;
+  }
+  .preview-table td {
+    padding: 8px 12px; border-bottom: 1px solid #f1f5f9;
+    color: #334155; white-space: nowrap; max-width: 180px;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .preview-table tr:last-child td { border-bottom: none; }
+  .preview-table tr:hover td { background: #f8fafc; }
+  .preview-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+  /* 模态框 */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 620px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  }
+  .modal-header {
+    padding: 20px 24px 16px; border-bottom: 1px solid #f1f5f9;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: #fff; z-index: 1;
+  }
+  .modal-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+  .modal-close { background: none; border: none; cursor: pointer; font-size: 20px; color: #94a3b8; line-height: 1; padding: 2px; }
+  .modal-close:hover { color: #ef4444; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer {
+    padding: 14px 24px 20px; border-top: 1px solid #f1f5f9;
+    display: flex; justify-content: flex-end; gap: 10px;
+    position: sticky; bottom: 0; background: #fff;
+  }
+
+  /* 表单 */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; display: block; }
+  .form-label span { font-weight: 400; color: #94a3b8; font-size: 11.5px; margin-left: 4px; }
+  .form-control {
+    width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0;
+    border-radius: 8px; font-size: 13.5px; outline: none; font-family: inherit;
+    color: #1e293b; background: #fff; transition: border-color .15s;
+  }
+  .form-control:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .form-control::placeholder { color: #c0cadb; }
+  textarea.form-control { resize: vertical; min-height: 90px; font-family: 'Consolas', 'Monaco', monospace; font-size: 12.5px; }
+  .form-hint { font-size: 12px; color: #94a3b8; margin-top: 5px; }
+  .form-row { display: grid; gap: 12px; }
+  .form-row.col2 { grid-template-columns: 1fr 1fr; }
+  .form-row.col3 { grid-template-columns: 2fr 1fr 1fr; }
+
+  /* 类型选择器 */
+  .type-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .type-option {
+    border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 8px;
+    cursor: pointer; text-align: center; transition: all .15s;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .type-option:hover { border-color: #93c5fd; background: #f0f7ff; }
+  .type-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .type-option .t-icon { font-size: 22px; }
+  .type-option .t-name { font-size: 12.5px; font-weight: 600; color: #1e293b; }
+  .type-option .t-desc { font-size: 10.5px; color: #94a3b8; }
+
+  /* 动态配置区 */
+  .config-section { display: none; }
+  .config-section.show { display: block; }
+  .section-divider {
+    margin: 18px 0 14px;
+    font-size: 11.5px; font-weight: 600; color: #94a3b8; letter-spacing: .5px;
+    text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+  }
+  .section-divider::after { content: ''; flex: 1; height: 1px; background: #f1f5f9; }
+
+  /* KV 编辑器 */
+  .kv-editor { display: flex; flex-direction: column; gap: 6px; }
+  .kv-row { display: flex; gap: 6px; align-items: center; }
+  .kv-row input { flex: 1; padding: 7px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; font-size: 12.5px; outline: none; font-family: inherit; }
+  .kv-row input:focus { border-color: #2563eb; }
+  .kv-del { background: none; border: none; cursor: pointer; color: #fca5a5; font-size: 14px; padding: 4px 6px; border-radius: 5px; }
+  .kv-del:hover { background: #fef2f2; color: #ef4444; }
+  .kv-add { background: none; border: 1.5px dashed #e2e8f0; color: #94a3b8; cursor: pointer; border-radius: 7px; padding: 6px 12px; font-size: 12px; width: 100%; transition: all .15s; font-family: inherit; }
+  .kv-add:hover { border-color: #93c5fd; color: #2563eb; background: #f0f7ff; }
+
+  /* 文件上传区 */
+  .upload-zone {
+    border: 2px dashed #e2e8f0; border-radius: 10px; padding: 20px;
+    text-align: center; cursor: pointer; transition: all .15s; background: #fafbfc;
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: #2563eb; background: #eff6ff; }
+  .upload-zone .uz-icon { font-size: 26px; margin-bottom: 6px; }
+  .upload-zone .uz-text { font-size: 12.5px; color: #64748b; margin-bottom: 3px; }
+  .upload-zone .uz-hint { font-size: 11px; color: #94a3b8; }
+  .upload-zone input[type=file] { display: none; }
+  .upload-result { margin-top: 8px; padding: 8px 12px; border-radius: 7px; font-size: 12px; display: none; }
+  .upload-result.show { display: flex; align-items: center; gap: 7px; }
+
+  /* 数据库信息提示 */
+  .db-tip {
+    background: #fdf4ff; border: 1px solid #e9d5ff; border-radius: 8px;
+    padding: 10px 14px; font-size: 12px; color: #7e22ce; margin-bottom: 14px;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .db-tip-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  /* 查询模式卡片 */
+  .mode-option { cursor: pointer; }
+  .mode-card {
+    display: flex; align-items: center; gap: 10px;
+    border: 2px solid #e2e8f0; border-radius: 10px; padding: 10px 14px;
+    cursor: pointer; transition: all .15s; min-width: 150px;
+  }
+  .mode-card:hover { border-color: #93c5fd; background: #f0f7ff; }
+  .mode-card[data-active="true"] { border-color: #2563eb; background: #eff6ff; }
+
+  /* 加载 */
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid #e2e8f0; border-top-color: #2563eb;
+    border-radius: 50%; animation: spin .6s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    background: #1e293b; color: white; box-shadow: 0 4px 20px rgba(0,0,0,.2);
+    display: flex; align-items: center; gap: 8px; animation: slideIn .3s ease; max-width: 340px;
+  }
+  .toast.success { background: #065f46; }
+  .toast.error   { background: #7f1d1d; }
+  .toast.warning { background: #78350f; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  pre.code-block {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 12px 14px; font-size: 12px; line-height: 1.6; overflow-x: auto;
+    white-space: pre-wrap; word-break: break-all; color: #334155; font-family: 'Consolas', 'Monaco', monospace;
+    max-height: 260px; overflow-y: auto;
+  }
+
+  /* 连通性测试结果 */
+  .test-result {
+    margin-top: 12px; padding: 12px 16px; border-radius: 8px;
+    font-size: 12.5px; display: none;
+  }
+  .test-result.show { display: block; }
+  .test-result.ok   { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+  .test-result.err  { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
+
+  /* AI 模式 — 已选表卡片 */
+  .ai-tables-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .ai-table-card {
+    border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; overflow: hidden;
+  }
+  .ai-table-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: #f8fafc; border-bottom: 1px solid #f1f5f9;
+    cursor: pointer; user-select: none;
+  }
+  .ai-table-card-head:hover { background: #f1f5f9; }
+  .ai-table-card-name { font-size: 13px; font-weight: 600; color: #1e293b; display:flex;align-items:center;gap:6px; }
+  .ai-table-card-actions { display:flex;gap:6px;align-items:center; }
+  .ai-table-card-remark {
+    padding: 7px 14px 0; display: flex; align-items: center; gap: 7px; background: #fff;
+  }
+  .ai-table-card-remark label { font-size: 12px; color: #64748b; white-space: nowrap; flex-shrink: 0; }
+  .ai-table-card-remark input {
+    flex: 1; padding: 4px 9px; border: 1.5px solid #e2e8f0; border-radius: 6px;
+    font-size: 12px; outline: none; font-family: inherit; color: #1e293b;
+  }
+  .ai-table-card-remark input:focus { border-color: #2563eb; }
+  .ai-table-card-remark input::placeholder { color: #c0cadb; }
+  .ai-table-card-body {
+    padding: 10px 14px; font-size: 12px; line-height: 1.7;
+    font-family: 'Consolas','Monaco',monospace; color: #334155;
+    background: #fafbfc; white-space: pre-wrap; word-break: break-all;
+    max-height: 180px; overflow-y: auto; display: none;
+  }
+  .ai-table-card-body.open { display: block; }
+  .ai-table-add-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 9px 14px; border: 2px dashed #e2e8f0; border-radius: 10px;
+    background: none; font-size: 13px; color: #64748b; cursor: pointer;
+    transition: all .15s; font-family: inherit;
+  }
+  .ai-table-add-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+
+  /* 选表弹窗 */
+  .table-picker-modal .modal { max-width: 520px; }
+  .table-picker-list { display: flex; flex-direction: column; gap: 0; max-height: 360px; overflow-y: auto; border: 1.5px solid #e2e8f0; border-radius: 8px; }
+  .table-picker-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; cursor: pointer;
+    border-bottom: 1px solid #f1f5f9; transition: background .12s;
+    color: #1e293b;
+  }
+  .table-picker-row:last-child { border-bottom: none; }
+  .table-picker-row:hover { background: #eff6ff; }
+  .table-picker-row .tpr-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .table-picker-row .tpr-status { font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+  .table-picker-row.loading { opacity: .6; cursor: default; pointer-events: none; }
+  .table-picker-row.added { background: #f0fdf4; }
+  .table-picker-row.added .tpr-name { color: #15803d; }
+  .table-picker-row.added .tpr-status { color: #15803d; }
+  .table-picker-search { width: 100%; padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13px; outline: none; font-family: inherit; margin-bottom: 10px; }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  /* Target Agent Tags */
+  .agent-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px;
+    padding: 2px 10px 2px 8px; font-size: 12px; color: #1d4ed8; white-space: nowrap;
+  }
+  .agent-tag-del {
+    cursor: pointer; font-size: 12px; color: #93c5fd; line-height: 1;
+    margin-left: 2px; padding: 0 2px; border-radius: 50%; border: none; background: none;
+  }
+  .agent-tag-del:hover { color: #ef4444; background: #fee2e2; }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- 页头 -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>🗄️ 数据源管理</h1>
+      <p>管理 Agent 的数据来源，支持数据库连接、ERP 接口、CSV 文件、JSON 上传四种接入方式</p>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-secondary" onclick="loadPreview()">👁 预览活跃数据</button>
+      <button class="btn btn-primary" onclick="openAddModal()">+ 添加数据源</button>
+    </div>
+  </div>
+
+  <!-- 数据源列表 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📋 数据源列表</span>
+      <div style="display:flex;align-items:center;gap:12px">
+        <!-- 类型筛选 -->
+        <div class="filter-bar" id="filterBar">
+          <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">全部</button>
+          <button class="filter-btn" data-filter="db_query"    onclick="setFilter('db_query',this)">🗃 数据库</button>
+          <button class="filter-btn" data-filter="erp_http"   onclick="setFilter('erp_http',this)">🔗 ERP 接口</button>
+          <button class="filter-btn" data-filter="csv_file"   onclick="setFilter('csv_file',this)">📊 CSV 文件</button>
+          <button class="filter-btn" data-filter="json_upload" onclick="setFilter('json_upload',this)">📋 JSON 上传</button>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="loadDsList()">↺ 刷新</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="dsList" class="ds-list">
+        <div style="text-align:center;padding:30px;color:#94a3b8;font-size:13px">
+          <div class="spinner" style="margin:0 auto 10px"></div>加载中...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 活跃数据预览 -->
+  <div class="card" id="previewCard" style="display:none">
+    <div class="card-header">
+      <span class="card-title">🔍 活跃数据源预览（前 10 条）</span>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('previewCard').style.display='none'">关闭</button>
+    </div>
+    <div class="card-body">
+      <div id="previewContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 添加数据源模态框 -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">添加数据源</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 类型选择 -->
+      <div class="form-group">
+        <label class="form-label">数据源类型</label>
+        <div class="type-selector">
+          <div class="type-option selected" data-type="db_query" onclick="selectType('db_query')">
+            <div class="t-icon">🗃</div>
+            <div class="t-name">数据库</div>
+            <div class="t-desc">MySQL / PG / SQLite</div>
+          </div>
+          <div class="type-option" data-type="erp_http" onclick="selectType('erp_http')">
+            <div class="t-icon">🔗</div>
+            <div class="t-name">ERP 接口</div>
+            <div class="t-desc">对接外部 REST API</div>
+          </div>
+          <div class="type-option" data-type="csv_file" onclick="selectType('csv_file')">
+            <div class="t-icon">📊</div>
+            <div class="t-name">CSV 文件</div>
+            <div class="t-desc">上传 CSV 数据</div>
+          </div>
+          <div class="type-option" data-type="json_upload" onclick="selectType('json_upload')">
+            <div class="t-icon">📋</div>
+            <div class="t-name">JSON 上传</div>
+            <div class="t-desc">直接粘贴 JSON</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 基础信息 -->
+      <div class="form-group">
+        <label class="form-label">数据源名称 <span>*</span></label>
+        <input type="text" class="form-control" id="dsName" placeholder="如：生产库-采购订单、2026年ERP数据">
+      </div>
+      <div class="form-group">
+        <label class="form-label">描述 <span>可选</span></label>
+        <input type="text" class="form-control" id="dsDesc" placeholder="简短说明数据范围、用途等">
+      </div>
+
+      <!-- ════ 数据库查询配置 ════ -->
+      <div class="config-section show" id="dbSection">
+        <div class="section-divider">数据库查询配置</div>
+
+        <div class="db-tip">
+          <span class="db-tip-icon">💡</span>
+          <span>连接配置在「数据库连接管理」中统一维护，多个数据源可复用同一连接。
+          此处只需选择连接并配置查询规则。</span>
+        </div>
+
+        <!-- 选择数据库连接 -->
+        <div class="form-group">
+          <label class="form-label">数据库连接 <span>*</span></label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select class="form-control" id="dbConnId" style="flex:1">
+              <option value="">-- 加载中 --</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshConnList()" title="刷新连接列表">↺</button>
+            <a href="/static/db_connection.html" target="_blank" class="btn btn-secondary btn-sm" title="管理数据库连接">⚙ 管理连接</a>
+          </div>
+          <div class="form-hint">没有可用连接？请先在「数据库连接管理」中创建连接</div>
+        </div>
+
+        <!-- 查询模式选择 -->
+        <div class="form-group">
+          <label class="form-label">查询模式 <span>*</span></label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <label class="mode-option" onclick="selectQueryMode('table')">
+              <input type="radio" name="queryMode" value="table" checked style="display:none">
+              <div class="mode-card" id="modeCard-table" data-active="true">
+                <span style="font-size:16px">📋</span>
+                <div>
+                  <div style="font-weight:600;font-size:12.5px">表名模式</div>
+                  <div style="font-size:11px;color:#94a3b8">指定表名+条件，自动生成 SQL</div>
+                </div>
+              </div>
+            </label>
+            <label class="mode-option" onclick="selectQueryMode('sql')">
+              <input type="radio" name="queryMode" value="sql" style="display:none">
+              <div class="mode-card" id="modeCard-sql">
+                <span style="font-size:16px">⌨️</span>
+                <div>
+                  <div style="font-weight:600;font-size:12.5px">SQL 模式</div>
+                  <div style="font-size:11px;color:#94a3b8">自定义 SQL，支持 :param 参数</div>
+                </div>
+              </div>
+            </label>
+            <label class="mode-option" onclick="selectQueryMode('ai')">
+              <input type="radio" name="queryMode" value="ai" style="display:none">
+              <div class="mode-card" id="modeCard-ai">
+                <span style="font-size:16px">🤖</span>
+                <div>
+                  <div style="font-weight:600;font-size:12.5px">AI 模式</div>
+                  <div style="font-size:11px;color:#94a3b8">提供表结构，Agent 自动生成 SQL</div>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 表名模式配置 -->
+        <div id="dbTableSection">
+          <div class="section-divider" style="margin-top:0">订单数据表 <span style="color:#94a3b8;font-size:11px;text-transform:none;letter-spacing:0">必填</span></div>
+          <div class="form-row col2" style="gap:10px">
+            <div class="form-group">
+              <label class="form-label">表名 <span>*</span></label>
+              <div style="display:flex;gap:6px">
+                <input type="text" class="form-control" id="dbOrdersTable" placeholder="purchase_orders" style="flex:1">
+                <button type="button" class="btn btn-secondary btn-sm" id="pickOrdersTableBtn" onclick="openTablePicker('dbOrdersTable')" title="从数据库选择表">📋</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">最大行数</label>
+              <input type="number" class="form-control" id="dbOrdersLimit" value="10000" min="100" max="100000">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">WHERE 条件 <span>可选，不含 WHERE 关键字</span></label>
+            <input type="text" class="form-control" id="dbOrdersWhere" placeholder="YEAR(order_date) = 2026 AND status = 'completed'">
+          </div>
+          <div class="form-group">
+            <label class="form-label">字段映射 <span>可选，格式：{"源字段":"别名"}，空则 SELECT *</span></label>
+            <input type="text" class="form-control" id="dbOrdersFields" placeholder='{"id":"order_id","product_name":"sku_name","qty":"quantity"}'>
+          </div>
+
+          <div class="section-divider">库存数据表 <span style="color:#94a3b8;font-size:11px;text-transform:none;letter-spacing:0">可选</span></div>
+          <div class="form-row col2" style="gap:10px">
+            <div class="form-group">
+              <label class="form-label">表名</label>
+              <div style="display:flex;gap:6px">
+                <input type="text" class="form-control" id="dbStockTable" placeholder="inventory_stock（留空跳过）" style="flex:1">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openTablePicker('dbStockTable')" title="从数据库选择表">📋</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">WHERE 条件</label>
+              <input type="text" class="form-control" id="dbStockWhere" placeholder="可选">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">字段映射 <span>可选</span></label>
+            <input type="text" class="form-control" id="dbStockFields" placeholder='{"sku_code":"sku_id","qty":"stock_qty"}'>
+          </div>
+
+          <div class="section-divider">供应商数据表 <span style="color:#94a3b8;font-size:11px;text-transform:none;letter-spacing:0">可选</span></div>
+          <div class="form-row col2" style="gap:10px">
+            <div class="form-group">
+              <label class="form-label">表名</label>
+              <div style="display:flex;gap:6px">
+                <input type="text" class="form-control" id="dbSuppliersTable" placeholder="supplier_performance（留空跳过）" style="flex:1">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openTablePicker('dbSuppliersTable')" title="从数据库选择表">📋</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">WHERE 条件</label>
+              <input type="text" class="form-control" id="dbSuppliersWhere" placeholder="可选">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">字段映射 <span>可选</span></label>
+            <input type="text" class="form-control" id="dbSuppliersFields" placeholder='{"vendor_id":"supplier_id","vendor_name":"supplier_name"}'>
+          </div>
+        </div>
+
+        <!-- SQL 模式配置 -->
+        <div id="dbSqlSection" style="display:none">
+          <div class="db-tip" style="background:#fffbeb;border-color:#fde68a;color:#92400e">
+            <span class="db-tip-icon">📝</span>
+            <span>支持命名参数占位符，格式 <code>:param_name</code>，如 <code>WHERE YEAR(order_date) = :year</code>。
+            参数值在下方「查询参数」中填写，方便复用同一 SQL 模板查询不同时段的数据。</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">订单查询 SQL <span>* 必填</span></label>
+            <textarea class="form-control" id="dbOrdersSql" rows="4"
+              placeholder="SELECT * FROM purchase_orders WHERE YEAR(order_date) = :year LIMIT 10000"></textarea>
+            <div class="form-hint">查询结果直接传给 Agent，建议列名语义清晰或使用 AS 别名</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">库存查询 SQL <span>可选</span></label>
+            <textarea class="form-control" id="dbStockSql" rows="3"
+              placeholder="SELECT sku_id, sku_name, stock_qty, unit_cost, lead_time_days FROM inventory_stock"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">供应商查询 SQL <span>可选</span></label>
+            <textarea class="form-control" id="dbSuppliersSql" rows="3"
+              placeholder="SELECT supplier_id, supplier_name, delivery_rate, quality_rate FROM supplier_performance"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">查询参数 <span>可选，JSON 格式，对应 SQL 中的 :param_name</span></label>
+            <input type="text" class="form-control" id="dbQueryParams" placeholder='{"year": 2026, "half": 1, "status": "completed"}'>
+            <div class="form-hint">同一 SQL 模板可通过修改参数复用，无需重写 SQL</div>
+          </div>
+        </div>
+
+        <!-- AI 模式配置 -->
+        <div id="dbAiSection" style="display:none">
+          <div class="db-tip" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1">
+            <span class="db-tip-icon">🤖</span>
+            <span>AI 模式下不在此处执行 SQL。Agent 会根据你提供的表结构描述，结合用户问题自动生成并执行 SQL 查询。
+            选择数据库连接后点击「+ 添加数据表」自动获取结构。</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">表结构描述 <span>* 必填，提供给 Agent</span></label>
+            <!-- 已选表卡片列表 -->
+            <div class="ai-tables-wrap" id="aiTableCards"></div>
+            <!-- 添加表按钮 -->
+            <button type="button" class="ai-table-add-btn" id="aiAddTableBtn" onclick="openAiTablePicker()">
+              <span style="font-size:16px">＋</span> 添加数据表
+            </button>
+            <div class="form-hint" style="margin-top:8px">选择数据库连接后，点击上方按钮从数据库中选择表，系统自动读取字段结构并生成 AI 描述</div>
+            <!-- 合并后的隐藏字段，保存时使用 -->
+            <textarea id="dbTableSchemas" style="display:none"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ════ ERP HTTP 配置 ════ -->
+      <div class="config-section" id="erpSection">
+        <div class="section-divider">ERP 接口配置</div>
+
+        <div class="form-group">
+          <label class="form-label">ERP 基础 URL <span>*</span></label>
+          <input type="text" class="form-control" id="erpBaseUrl" placeholder="http://erp.example.com/api">
+        </div>
+        <div class="form-row col2">
+          <div class="form-group">
+            <label class="form-label">采购订单路径</label>
+            <input type="text" class="form-control" id="erpOrdersPath" value="/purchase/orders">
+          </div>
+          <div class="form-group">
+            <label class="form-label">库存路径 <span>可选</span></label>
+            <input type="text" class="form-control" id="erpStockPath" value="/inventory/stock">
+          </div>
+          <div class="form-group">
+            <label class="form-label">供应商绩效路径 <span>可选</span></label>
+            <input type="text" class="form-control" id="erpSuppliersPath" value="/suppliers/performance">
+          </div>
+          <div class="form-group">
+            <label class="form-label">请求超时（秒）</label>
+            <input type="number" class="form-control" id="erpTimeout" value="30" min="5" max="120">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">请求头 <span>如 Authorization: Bearer token</span></label>
+          <div class="kv-editor" id="erpHeaders">
+            <div class="kv-row">
+              <input type="text" placeholder="Key，如 Authorization" value="Authorization">
+              <input type="text" placeholder="Value，如 Bearer your_token">
+              <button class="kv-del" onclick="kvDel(this)">×</button>
+            </div>
+          </div>
+          <button class="kv-add" onclick="kvAdd('erpHeaders')">+ 添加请求头</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">查询参数 <span>附加到所有请求 URL</span></label>
+          <div class="kv-editor" id="erpParams">
+            <div class="kv-row">
+              <input type="text" placeholder="Key，如 year">
+              <input type="text" placeholder="Value，如 2026">
+              <button class="kv-del" onclick="kvDel(this)">×</button>
+            </div>
+          </div>
+          <button class="kv-add" onclick="kvAdd('erpParams')">+ 添加参数</button>
+        </div>
+      </div>
+
+      <!-- ════ CSV 上传配置 ════ -->
+      <div class="config-section" id="csvSection">
+        <div class="section-divider">CSV 文件</div>
+
+        <div class="form-group">
+          <label class="form-label">采购订单 CSV <span>* 必填</span></label>
+          <div class="upload-zone" id="ordersZone" onclick="document.getElementById('ordersFile').click()"
+               ondragover="zoneDragOver(event,'ordersZone')" ondragleave="zoneDragLeave('ordersZone')" ondrop="zoneDrop(event,'ordersZone','orders')">
+            <input type="file" id="ordersFile" accept=".csv" onchange="uploadCsv(this,'orders','ordersZone')">
+            <div class="uz-icon">📄</div>
+            <div class="uz-text">点击或拖拽上传订单 CSV</div>
+            <div class="uz-hint">列：order_id, sku_id, sku_name, category, supplier_id, supplier_name, quantity, unit_price, order_date, is_urgent</div>
+          </div>
+          <div class="upload-result" id="ordersResult"></div>
+          <input type="hidden" id="csvOrdersFile">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">库存 CSV <span>可选</span></label>
+          <div class="upload-zone" id="stockZone" onclick="document.getElementById('stockFile').click()"
+               ondragover="zoneDragOver(event,'stockZone')" ondragleave="zoneDragLeave('stockZone')" ondrop="zoneDrop(event,'stockZone','stock')">
+            <input type="file" id="stockFile" accept=".csv" onchange="uploadCsv(this,'stock','stockZone')">
+            <div class="uz-icon">📦</div>
+            <div class="uz-text">点击或拖拽上传库存 CSV</div>
+            <div class="uz-hint">列：sku_id, sku_name, stock_qty, unit_cost, lead_time_days</div>
+          </div>
+          <div class="upload-result" id="stockResult"></div>
+          <input type="hidden" id="csvStockFile">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">供应商绩效 CSV <span>可选</span></label>
+          <div class="upload-zone" id="suppliersZone" onclick="document.getElementById('suppliersFile').click()"
+               ondragover="zoneDragOver(event,'suppliersZone')" ondragleave="zoneDragLeave('suppliersZone')" ondrop="zoneDrop(event,'suppliersZone','suppliers')">
+            <input type="file" id="suppliersFile" accept=".csv" onchange="uploadCsv(this,'suppliers','suppliersZone')">
+            <div class="uz-icon">🏭</div>
+            <div class="uz-text">点击或拖拽上传供应商绩效 CSV</div>
+            <div class="uz-hint">列：supplier_id, supplier_name, delivery_rate, quality_rate, price_deviation, complaint_count, order_count</div>
+          </div>
+          <div class="upload-result" id="suppliersResult"></div>
+          <input type="hidden" id="csvSuppliersFile">
+        </div>
+      </div>
+
+      <!-- ════ JSON 上传配置 ════ -->
+      <div class="config-section" id="jsonSection">
+        <div class="section-divider">JSON 数据</div>
+        <div class="form-group">
+          <label class="form-label">采购订单 JSON <span>* orders 数组</span></label>
+          <textarea class="form-control" id="jsonOrders" rows="5"
+            placeholder='[{"order_id":"PO001","sku_id":"SKU001","sku_name":"阿莫西林胶囊","category":"抗生素","supplier_id":"SUP001","supplier_name":"华润医药","quantity":500,"unit_price":28.5,"order_date":"2026-01-10","is_urgent":false}]'></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">库存 JSON <span>可选</span></label>
+          <textarea class="form-control" id="jsonStock" rows="3"
+            placeholder='[{"sku_id":"SKU001","sku_name":"阿莫西林胶囊","stock_qty":300,"unit_cost":28.5,"lead_time_days":14}]'></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">供应商绩效 JSON <span>可选</span></label>
+          <textarea class="form-control" id="jsonSuppliers" rows="3"
+            placeholder='[{"supplier_id":"SUP001","supplier_name":"华润医药","delivery_rate":0.96,"quality_rate":0.98,"price_deviation":0.02,"complaint_count":1,"order_count":45}]'></textarea>
+        </div>
+      </div>
+
+      <!-- ════ 通用：目标 Agent + 季节指数 ════ -->
+      <div style="margin-top:4px">
+        <div class="form-group">
+          <label class="form-label">目标 Agent <span>可选，指定哪些 Agent 可使用此数据源</span></label>
+          <div id="targetAgentsWrap" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:8px;min-height:38px;background:#fff">
+          </div>
+          <select id="targetAgentsSelect" class="form-control" style="margin-top:6px" onchange="taSelectChange(this)">
+            <option value="">-- 选择 Agent 添加（留空=所有 Agent 均可使用）--</option>
+          </select>
+          <div class="form-hint">留空则所有 Agent 均可访问此数据源，已选 Agent 显示在上方标签中。</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">季节指数 <span>可选，各月权重，如旺季 12 月系数 1.25</span></label>
+          <input type="text" class="form-control" id="dsSeasonalIndex" placeholder='{"7":0.85,"10":1.2,"11":1.3,"12":1.25}'>
+          <div class="form-hint">JSON 对象，键为月份数字，值为系数（1.0 = 基准）。Agent 会参考此系数调整预测。</div>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#374151">
+            <input type="checkbox" id="dsSetActive" checked style="width:15px;height:15px;cursor:pointer">
+            <span>注册后立即设为活跃数据源</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-warning btn-sm" id="testBtn" onclick="testConnection()" style="margin-right:auto">
+        <span id="testBtnText">🔌 测试连接</span>
+      </button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveDataSource()">
+        <span id="saveBtnText">保存数据源</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- AI 模式选表弹窗 -->
+<div class="modal-overlay table-picker-modal" id="tablePickerModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <span class="modal-title">选择数据表</span>
+      <button class="modal-close" onclick="closeAiTablePicker()">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="table-picker-search" id="tablePickerSearch" placeholder="搜索表名…" oninput="filterTablePickerRows(this.value)">
+      <div class="table-picker-list" id="tablePickerList">
+        <div style="color:#94a3b8;font-size:13px;padding:14px 16px;display:flex;align-items:center;gap:8px">
+          <span class="spinner"></span> 加载表列表...
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAiTablePicker()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Token ────────────────────────────────────────────────
+function getToken() {
+  return window.parent?._AI_TOKEN || sessionStorage.getItem('ai_token') || localStorage.getItem('ai_token') || '';
+}
+
+function apiFetch(url, opts = {}) {
+  const token = getToken();
+  return fetch(url, {
+    ...opts,
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(opts.headers || {}),
+    },
+  });
+}
+
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ─── 类型元数据 ────────────────────────────────────────────
+const TYPE_META = {
+  db_query:    { label: '数据库',   icon: '🗃',  cls: 'badge-purple', iconCls: 'db'   },
+  erp_http:    { label: 'ERP 接口', icon: '🔗',  cls: 'badge-blue',   iconCls: 'erp'  },
+  csv_file:    { label: 'CSV 文件', icon: '📊',  cls: 'badge-yellow', iconCls: 'csv'  },
+  json_upload: { label: 'JSON 上传',icon: '📋',  cls: 'badge-green',  iconCls: 'json' },
+};
+
+const DB_TYPE_LABELS = { mysql: 'MySQL', postgresql: 'PostgreSQL', postgres: 'PostgreSQL', sqlite: 'SQLite' };
+
+// ─── 数据库连接列表 ───────────────────────────────────────
+let _connList = [];
+
+async function loadConnList() {
+  try {
+    const res = await apiFetch('/dbconn/list');
+    const data = await res.json();
+    _connList = data.connections || [];
+    const sel = document.getElementById('dbConnId');
+    if (!sel) return;
+    if (!_connList.length) {
+      sel.innerHTML = '<option value="">-- 暂无连接，请先在「数据库连接管理」中创建 --</option>';
+      return;
+    }
+    sel.innerHTML = _connList.map(c =>
+      `<option value="${c.conn_id}">${escHtml(c.name)} · ${escHtml(c.display_info)}</option>`
+    ).join('');
+  } catch(e) {
+    const sel = document.getElementById('dbConnId');
+    if (sel) sel.innerHTML = '<option value="">-- 加载失败，请刷新重试 --</option>';
+  }
+}
+
+function refreshConnList() { loadConnList(); showToast('连接列表已刷新'); }
+
+// ─── 查询模式切换 ─────────────────────────────────────────
+let _queryMode = 'table';
+
+function selectQueryMode(mode) {
+  _queryMode = mode;
+  ['table','sql','ai'].forEach(m => {
+    const card = document.getElementById(`modeCard-${m}`);
+    if (card) card.dataset.active = (m === mode).toString();
+  });
+  document.getElementById('dbTableSection').style.display = mode === 'table' ? '' : 'none';
+  document.getElementById('dbSqlSection').style.display = mode === 'sql' ? '' : 'none';
+  document.getElementById('dbAiSection').style.display = mode === 'ai' ? '' : 'none';
+}
+
+// ─── 表选择器（表名模式） ────────────────────────────────
+let _tablePickerTargetId = null;
+
+async function openTablePicker(targetInputId) {
+  const connId = document.getElementById('dbConnId').value;
+  if (!connId) { showToast('请先选择数据库连接', 'error'); return; }
+  _tablePickerTargetId = targetInputId;
+  showToast('获取表列表中...');
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/tables`);
+    const d = await res.json();
+    const tables = d.tables || [];
+    if (!tables.length) { showToast('该数据库暂无数据表', 'error'); return; }
+    // 使用 prompt 选择（简单方案）
+    const selected = prompt(`请输入表名（或从以下列表复制）:\n${tables.join('\n')}`, document.getElementById(targetInputId).value);
+    if (selected !== null) document.getElementById(targetInputId).value = selected.trim();
+  } catch(e) {
+    showToast('获取表列表失败: ' + e.message, 'error');
+  }
+}
+
+// ─── AI 模式：多表选择器 ──────────────────────────────────
+// _aiSelectedTables: Map<tableName, { description: string }>
+let _aiSelectedTables = new Map();
+
+async function openAiTablePicker() {
+  const connId = document.getElementById('dbConnId').value;
+  if (!connId) { showToast('请先选择数据库连接', 'error'); return; }
+
+  // 打开弹窗，加载表列表
+  document.getElementById('tablePickerModal').classList.add('show');
+  const listEl = document.getElementById('tablePickerList');
+  listEl.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:10px 0"><span class="spinner"></span> 加载表列表...</div>';
+
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/tables`);
+    const d = await res.json();
+    const tables = d.tables || [];
+    if (!tables.length) {
+      listEl.innerHTML = '<span style="color:#94a3b8;font-size:13px">该数据库暂无数据表</span>';
+      return;
+    }
+    renderTablePickerRows(tables);
+  } catch(e) {
+    listEl.innerHTML = `<div style="color:#ef4444;font-size:13px;padding:14px 16px">加载失败：${e.message}</div>`;
+  }
+}
+
+let _allPickerTables = [];
+
+function renderTablePickerRows(tables) {
+  _allPickerTables = tables;
+  document.getElementById('tablePickerSearch').value = '';
+  _renderPickerRows(tables);
+}
+
+function _renderPickerRows(tables) {
+  const listEl = document.getElementById('tablePickerList');
+  if (!tables.length) {
+    listEl.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:14px 16px">无匹配的数据表</div>';
+    return;
+  }
+  listEl.innerHTML = tables.map(t => {
+    const added = _aiSelectedTables.has(t);
+    return `<div class="table-picker-row ${added ? 'added' : ''}" id="chip-${t}" onclick="addAiTable('${escAttr(t)}',this)">
+      <div class="tpr-name"><span style="font-size:14px">🗂</span> ${escHtml(t)}</div>
+      <div class="tpr-status">${added ? '✓ 已添加' : '点击添加'}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterTablePickerRows(keyword) {
+  const kw = keyword.toLowerCase().trim();
+  const filtered = kw ? _allPickerTables.filter(t => t.toLowerCase().includes(kw)) : _allPickerTables;
+  _renderPickerRows(filtered);
+}
+
+function closeAiTablePicker() {
+  document.getElementById('tablePickerModal').classList.remove('show');
+}
+
+async function addAiTable(tableName, chipEl) {
+  const connId = document.getElementById('dbConnId').value;
+  if (!connId) { showToast('请先选择数据库连接', 'error'); return; }
+
+  // 标记为加载中
+  chipEl.classList.add('loading');
+  chipEl.querySelector('.tpr-status').textContent = '⏳ 加载中...';
+
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/schema/${tableName}`);
+    const d = await res.json();
+    if (!res.ok) { showToast(d.detail || '获取表结构失败', 'error'); return; }
+
+    const desc = d.ai_description || `表名：${tableName}\n（无字段信息）`;
+    // 将后端读取到的表注释作为默认备注，供用户确认/修改
+    const defaultRemark = d.table_comment || '';
+    _aiSelectedTables.set(tableName, { description: desc, remark: defaultRemark });
+    rebuildAiTableCards();
+    rebuildAiSchemas();
+
+    // 更新行状态
+    chipEl.classList.remove('loading');
+    chipEl.classList.add('added');
+    chipEl.querySelector('.tpr-status').textContent = '✓ 已添加';
+    chipEl.querySelector('.tpr-name').style.color = '#15803d';
+    showToast(`已添加表「${tableName}」`, 'success');
+  } catch(e) {
+    chipEl.classList.remove('loading');
+    chipEl.querySelector('.tpr-status').textContent = '点击添加';
+    showToast('获取结构失败: ' + e.message, 'error');
+  }
+}
+
+function removeAiTable(tableName) {
+  _aiSelectedTables.delete(tableName);
+  rebuildAiTableCards();
+  rebuildAiSchemas();
+  // 同步更新弹窗里的行（如果弹窗还开着）
+  const row = document.getElementById(`chip-${tableName}`);
+  if (row) {
+    row.classList.remove('added', 'loading');
+    row.querySelector('.tpr-status').textContent = '点击添加';
+    const nameEl = row.querySelector('.tpr-name');
+    if (nameEl) nameEl.style.color = '';
+  }
+  showToast(`已移除表「${tableName}」`);
+}
+
+function toggleAiTableCard(tableName) {
+  const body = document.getElementById(`aitc-body-${tableName}`);
+  if (body) body.classList.toggle('open');
+}
+
+function rebuildAiTableCards() {
+  const wrap = document.getElementById('aiTableCards');
+  if (!_aiSelectedTables.size) { wrap.innerHTML = ''; return; }
+
+  wrap.innerHTML = [..._aiSelectedTables.entries()].map(([name, info]) => `
+    <div class="ai-table-card" id="aitc-${name}">
+      <div class="ai-table-card-head" onclick="toggleAiTableCard('${name}')">
+        <div class="ai-table-card-name">
+          <span style="font-size:14px">🗂</span> ${escHtml(name)}
+          <span style="font-size:11px;color:#94a3b8;font-weight:400">${countFields(info.description)} 个字段</span>
+        </div>
+        <div class="ai-table-card-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-secondary btn-sm" onclick="reloadAiTable('${name}')">↺ 刷新</button>
+          <button class="btn btn-danger btn-sm" onclick="removeAiTable('${name}')">移除</button>
+        </div>
+      </div>
+      <div class="ai-table-card-remark" onclick="event.stopPropagation()">
+        <label>表用途说明：</label>
+        <input type="text"
+          id="aitc-remark-${name}"
+          value="${escAttr(info.remark || '')}"
+          placeholder="如：品种/商品主表、采购单据主表、供应商信息表（填写后 AI 可更准确选表）"
+          oninput="onRemarkInput('${name}', this.value)">
+      </div>
+      <div class="ai-table-card-body open" id="aitc-body-${name}">${escHtml(info.description)}</div>
+    </div>`).join('');
+}
+
+function countFields(desc) {
+  // 统计描述文本中 "  - " 的行数
+  return (desc.match(/^\s+- /mg) || []).length;
+}
+
+async function reloadAiTable(tableName) {
+  const connId = document.getElementById('dbConnId').value;
+  if (!connId) { showToast('请先选择数据库连接', 'error'); return; }
+  showToast(`重新加载表「${tableName}」结构...`);
+  try {
+    const res = await apiFetch(`/dbconn/${connId}/schema/${tableName}`);
+    const d = await res.json();
+    if (!res.ok) { showToast(d.detail || '获取失败', 'error'); return; }
+    // 刷新时保留用户已填写的备注；若后端有新的表注释且备注为空则用后端值
+    const existingInfo = _aiSelectedTables.get(tableName) || {};
+    const remark = existingInfo.remark !== undefined
+      ? existingInfo.remark
+      : (d.table_comment || '');
+    _aiSelectedTables.set(tableName, { description: d.ai_description, remark });
+    rebuildAiTableCards();
+    rebuildAiSchemas();
+    showToast(`表「${tableName}」已更新`, 'success');
+  } catch(e) {
+    showToast('重新加载失败: ' + e.message, 'error');
+  }
+}
+
+function rebuildAiSchemas() {
+  // 将所有表的描述合并到隐藏 textarea，每张表之间用 --- 分隔
+  // 若用户填写了「表用途说明」，在 ai_description 第一行（表名行）后追加用途注解
+  const all = [..._aiSelectedTables.entries()].map(([name, info]) => {
+    let desc = info.description || '';
+    const remark = (info.remark || '').trim();
+    if (remark) {
+      // 若描述第一行是「表名：xxx」，则在其后追加「用途：remark」
+      desc = desc.replace(/^(表名：[^\n]*)/, `$1\n用途：${remark}`);
+    }
+    return desc;
+  }).join('\n\n---\n\n');
+  document.getElementById('dbTableSchemas').value = all;
+}
+
+function onRemarkInput(tableName, value) {
+  const info = _aiSelectedTables.get(tableName);
+  if (info) {
+    info.remark = value;
+    rebuildAiSchemas();
+  }
+}
+let _filterType = 'all';
+let _allDs = [];
+let _targetAgents = [];  // 目标 Agent 列表
+
+function setFilter(type, btn) {
+  _filterType = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderDsList();
+}
+
+function renderDsList() {
+  const el = document.getElementById('dsList');
+  const list = _filterType === 'all' ? _allDs : _allDs.filter(d => d.ds_type === _filterType);
+
+  if (!list.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🗄️</div>
+        <p>${_filterType === 'all' ? '尚未添加任何数据源' : '该类型暂无数据源'}</p>
+        <span>点击右上角"添加数据源"开始配置</span>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(ds => {
+    const tm = TYPE_META[ds.ds_type] || { label: ds.ds_type, icon: '📁', cls: 'badge-blue', iconCls: 'erp' };
+    const isActive = ds.is_active;
+    const updAt = ds.updated_at ? ds.updated_at.substring(0, 16).replace('T', ' ') : '';
+    const creAt = ds.created_at ? ds.created_at.substring(0, 10) : '';
+
+    let metaExtra = '';
+    if (ds.ds_type === 'erp_http' && ds.erp_base_url) {
+      metaExtra = `<div class="ds-meta-item">🔗 ${escHtml(ds.erp_base_url)}</div>`;
+    } else if (ds.ds_type === 'db_query' && ds.db_type) {
+      const dbLabel = DB_TYPE_LABELS[ds.db_type] || ds.db_type;
+      const connStr = ds.db_type === 'sqlite' ? escHtml(ds.db_name) : `${escHtml(ds.db_host)}:${ds.db_port}/${escHtml(ds.db_name)}`;
+      metaExtra = `<div class="ds-meta-item">🗃 ${dbLabel} · ${connStr}</div>`;
+    } else if (ds.ds_type === 'csv_file' && ds.csv_orders_file) {
+      metaExtra = `<div class="ds-meta-item">📄 ${escHtml(ds.csv_orders_file)}</div>`;
+    } else if (ds.ds_type === 'json_upload') {
+      metaExtra = `<div class="ds-meta-item">📋 ${ds.inline_row_count || 0} 条订单</div>`;
+    }
+
+    return `
+      <div class="ds-item ${isActive ? 'active-source' : ''}" id="ds-${ds.ds_id}">
+        <div class="ds-icon ${tm.iconCls}">${tm.icon}</div>
+        <div class="ds-info">
+          <div class="ds-name">
+            ${escHtml(ds.name)}
+            <span class="badge ${tm.cls}">${tm.label}</span>
+            ${isActive ? '<span class="badge badge-active">● 活跃</span>' : '<span class="badge badge-inactive">未激活</span>'}
+          </div>
+          ${ds.description ? `<div class="ds-desc">${escHtml(ds.description)}</div>` : ''}
+          <div class="ds-meta">
+            <div class="ds-meta-item">🆔 ${ds.ds_id}</div>
+            ${metaExtra}
+            ${(ds.target_agents && ds.target_agents.length) ? `<div class="ds-meta-item">🤖 ${ds.target_agents.map(a => escHtml(a)).join('、')}</div>` : ''}
+            <div class="ds-meta-item">📅 ${creAt}</div>
+            <div class="ds-meta-item">🔄 ${updAt}</div>
+          </div>
+        </div>
+        <div class="ds-actions">
+          ${!isActive ? `<button class="btn btn-success btn-sm" onclick="activateDs('${ds.ds_id}')">激活</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="quickTestDs('${ds.ds_id}')">测试</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreviewById('${ds.ds_id}')">预览</button>
+          <button class="btn btn-primary btn-sm" onclick="openEditModal('${ds.ds_id}')">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDs('${ds.ds_id}','${escAttr(ds.name)}')">删除</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function loadDsList() {
+  const el = document.getElementById('dsList');
+  el.innerHTML = '<div style="text-align:center;padding:30px;color:#94a3b8;font-size:13px"><div class="spinner" style="margin:0 auto 10px"></div>加载中...</div>';
+  try {
+    const res = await apiFetch('/datasource/list');
+    const data = await res.json();
+    _allDs = data.datasources || data.data || [];
+    renderDsList();
+  } catch(e) {
+    el.innerHTML = `<div style="text-align:center;padding:30px;color:#ef4444;font-size:13px">加载失败：${e.message}</div>`;
+  }
+}
+
+async function activateDs(dsId) {
+  try {
+    const res = await apiFetch(`/datasource/${dsId}/activate`, { method: 'PUT' });
+    if (res.ok) { showToast('已切换活跃数据源', 'success'); loadDsList(); }
+    else { const d = await res.json(); showToast(d.detail || '切换失败', 'error'); }
+  } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+}
+
+async function deleteDs(dsId, name) {
+  if (!confirm(`确认删除数据源「${name}」？此操作不可撤销。`)) return;
+  try {
+    const res = await apiFetch(`/datasource/${dsId}`, { method: 'DELETE' });
+    if (res.ok) { showToast('已删除', 'success'); loadDsList(); }
+    else { const d = await res.json(); showToast(d.detail || '删除失败', 'error'); }
+  } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+}
+
+async function quickTestDs(dsId) {
+  showToast('连通性测试中...', 'info');
+  try {
+    const res = await apiFetch(`/datasource/${dsId}/test`, { method: 'POST' });
+    const d = await res.json();
+    if (d.status === 'ok') {
+      showToast(`✅ 连通正常 · 订单 ${d.orders_count} 条 / 库存 ${d.stock_count} 条 / 供应商 ${d.suppliers_count} 条`, 'success');
+    } else {
+      showToast(`❌ 连接失败：${d.error}`, 'error');
+    }
+  } catch(e) { showToast('测试失败: ' + e.message, 'error'); }
+}
+
+// ─── 预览 ─────────────────────────────────────────────────
+async function loadPreview() {
+  const card = document.getElementById('previewCard');
+  const content = document.getElementById('previewContent');
+  card.style.display = '';
+  content.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8"><div class="spinner" style="margin:0 auto 8px"></div>加载中...</div>';
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    const res = await apiFetch('/datasource/active/preview');
+    const d = await res.json();
+    if (!res.ok) { content.innerHTML = `<div style="color:#ef4444;font-size:13px">${d.detail || '加载失败'}</div>`; return; }
+    renderPreview(content, d);
+  } catch(e) { content.innerHTML = `<div style="color:#ef4444;font-size:13px">请求失败: ${e.message}</div>`; }
+}
+
+async function loadPreviewById(dsId) {
+  try {
+    await apiFetch(`/datasource/${dsId}/activate`, { method: 'PUT' });
+    await loadPreview();
+    await loadDsList();
+  } catch(e) { showToast('预览失败: ' + e.message, 'error'); }
+}
+
+function renderPreview(container, d) {
+  const orders = d.orders_preview || d.orders || [];
+  const tm = TYPE_META[d.ds_type] || {};
+  let html = `<div style="font-size:12.5px;color:#64748b;margin-bottom:12px">
+    数据源：<b style="color:#1e293b">${escHtml(d.name || '')}</b>
+    <span class="badge ${tm.cls || 'badge-blue'}" style="margin-left:6px">${tm.label || d.ds_type}</span>，
+    共 <b>${d.orders_count || 0}</b> 条订单 / <b>${d.stock_count || 0}</b> 条库存 / <b>${d.suppliers_count || 0}</b> 条供应商，
+    当前展示前 ${orders.length} 条
+  </div>`;
+
+  if (!orders.length) {
+    html += '<div style="color:#94a3b8;font-size:13px;padding:12px 0">暂无订单数据</div>';
+  } else {
+    const cols = Object.keys(orders[0]);
+    html += `<div class="preview-wrap"><table class="preview-table">
+      <thead><tr>${cols.map(c => `<th>${escHtml(c)}</th>`).join('')}</tr></thead>
+      <tbody>${orders.map(row => `<tr>${cols.map(c => `<td title="${escAttr(String(row[c] ?? ''))}">${escHtml(String(row[c] ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+  container.innerHTML = html;
+}
+
+// ─── 模态框 ───────────────────────────────────────────────
+let _currentType = 'db_query';
+let _tempDsId = null; // 测试连接时用
+let _editDsId = null; // 编辑模式时存储 ds_id，null 表示新增
+
+function openAddModal() {
+  _currentType = 'db_query';
+  _tempDsId = null;
+  _editDsId = null;
+  document.getElementById('modalTitle').textContent = '添加数据源';
+  // 重置基础字段
+  ['dsName','dsDesc','erpBaseUrl',
+   'dbOrdersTable','dbOrdersWhere','dbOrdersFields',
+   'dbStockTable','dbStockWhere','dbStockFields',
+   'dbSuppliersTable','dbSuppliersWhere','dbSuppliersFields',
+   'dbOrdersSql','dbStockSql','dbSuppliersSql','dbQueryParams','dbTableSchemas',
+   'jsonOrders','jsonStock','jsonSuppliers','dsSeasonalIndex',
+   'csvOrdersFile','csvStockFile','csvSuppliersFile'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('dbOrdersLimit').value = 10000;
+  document.getElementById('erpOrdersPath').value = '/purchase/orders';
+  document.getElementById('erpStockPath').value = '/inventory/stock';
+  document.getElementById('erpSuppliersPath').value = '/suppliers/performance';
+  document.getElementById('erpTimeout').value = 30;
+  document.getElementById('dsSetActive').checked = true;
+  resetKv('erpHeaders', [{ k: 'Authorization', v: '' }]);
+  resetKv('erpParams',  [{ k: '', v: '' }]);
+  ['ordersResult','stockResult','suppliersResult'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.classList.remove('show'); }
+  });
+  selectQueryMode('table');
+  selectType('db_query');
+  // 清空 AI 表选择状态
+  _aiSelectedTables = new Map();
+  rebuildAiTableCards();
+  document.getElementById('dbTableSchemas').value = '';
+  // 清空目标 Agent
+  _targetAgents = [];
+  rebuildTargetAgentTags();
+  const taSelect = document.getElementById('targetAgentsSelect');
+  if (taSelect) taSelect.value = '';
+  loadSubscribedAgents();
+  loadConnList();
+  document.getElementById('addModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('addModal').classList.remove('show');
+}
+
+async function openEditModal(dsId) {
+  // 先打开空白模态框（显示加载）
+  openAddModal();
+  _editDsId = dsId;
+  document.getElementById('modalTitle').textContent = '编辑数据源';
+  document.getElementById('saveBtnText').textContent = '保存修改';
+
+  try {
+    const res = await apiFetch(`/datasource/${dsId}`);
+    if (!res.ok) { showToast('加载数据源详情失败', 'error'); return; }
+    const ds = await res.json();
+
+    // 基础字段
+    document.getElementById('dsName').value = ds.name || '';
+    document.getElementById('dsDesc').value = ds.description || '';
+    document.getElementById('dsSeasonalIndex').value = ds.seasonal_index ? JSON.stringify(ds.seasonal_index) : '';
+    document.getElementById('dsSetActive').checked = !!ds.is_active;
+    // 目标 Agent
+    _targetAgents = Array.isArray(ds.target_agents) ? [...ds.target_agents] : [];
+    rebuildTargetAgentTags();
+
+    // 类型
+    selectType(ds.ds_type || 'db_query');
+
+    if (ds.ds_type === 'db_query' && ds.db) {
+      const db = ds.db;
+      // 等连接列表加载完后再选中
+      await loadConnList();
+      if (db.conn_id) document.getElementById('dbConnId').value = db.conn_id;
+
+      const mode = db.query_mode || 'table';
+      selectQueryMode(mode);
+
+      if (mode === 'table') {
+        document.getElementById('dbOrdersTable').value  = db.orders_table || '';
+        document.getElementById('dbOrdersWhere').value  = db.orders_where || '';
+        document.getElementById('dbOrdersFields').value = db.orders_fields || '';
+        document.getElementById('dbOrdersLimit').value  = db.orders_limit || 10000;
+        document.getElementById('dbStockTable').value      = db.stock_table || '';
+        document.getElementById('dbStockWhere').value      = db.stock_where || '';
+        document.getElementById('dbStockFields').value     = db.stock_fields || '';
+        document.getElementById('dbSuppliersTable').value  = db.suppliers_table || '';
+        document.getElementById('dbSuppliersWhere').value  = db.suppliers_where || '';
+        document.getElementById('dbSuppliersFields').value = db.suppliers_fields || '';
+      } else if (mode === 'sql') {
+        document.getElementById('dbOrdersSql').value    = db.orders_sql || '';
+        document.getElementById('dbStockSql').value     = db.stock_sql || '';
+        document.getElementById('dbSuppliersSql').value = db.suppliers_sql || '';
+        document.getElementById('dbQueryParams').value  = db.query_params ? JSON.stringify(db.query_params) : '';
+      } else if (mode === 'ai') {
+        // 回填 AI 表结构描述
+        const schemas = db.table_schemas || '';
+        document.getElementById('dbTableSchemas').value = schemas;
+        // 解析并展示为卡片（每段以 --- 分隔）
+        _aiSelectedTables = new Map();
+        if (schemas.trim()) {
+          schemas.split(/\n\s*---\s*\n/).forEach(seg => {
+            seg = seg.trim();
+            // 尝试从第一行提取表名（格式：表名：xxx 或直接第一行）
+            const m = seg.match(/^表名[：:]\s*(\S+)/m);
+            const tblName = m ? m[1] : `表_${_aiSelectedTables.size + 1}`;
+            // 提取用途说明（若有）并去掉该行，保持 description 干净
+            const remarkM = seg.match(/^用途[：:]\s*(.+)$/m);
+            const remark = remarkM ? remarkM[1].trim() : '';
+            const cleanDesc = remarkM ? seg.replace(/^用途[：:].*$/m, '').replace(/\n{2,}/g, '\n').trim() : seg;
+            _aiSelectedTables.set(tblName, { description: cleanDesc, remark });
+          });
+        }
+        rebuildAiTableCards();
+      }
+    } else if (ds.ds_type === 'erp_http' && ds.erp) {
+      const erp = ds.erp;
+      document.getElementById('erpBaseUrl').value       = erp.base_url || '';
+      document.getElementById('erpOrdersPath').value    = erp.orders_path || '/purchase/orders';
+      document.getElementById('erpStockPath').value     = erp.stock_path || '';
+      document.getElementById('erpSuppliersPath').value = erp.suppliers_path || '';
+      document.getElementById('erpTimeout').value       = erp.timeout || 30;
+      if (erp.headers && Object.keys(erp.headers).length) {
+        resetKv('erpHeaders', Object.entries(erp.headers).map(([k,v]) => ({ k, v })));
+      }
+      if (erp.params && Object.keys(erp.params).length) {
+        resetKv('erpParams', Object.entries(erp.params).map(([k,v]) => ({ k, v })));
+      }
+    } else if (ds.ds_type === 'json_upload' && ds.inline_data) {
+      document.getElementById('jsonOrders').value    = JSON.stringify(ds.inline_data.orders || [], null, 2);
+      document.getElementById('jsonStock').value     = JSON.stringify(ds.inline_data.stock || [], null, 2);
+      document.getElementById('jsonSuppliers').value = JSON.stringify(ds.inline_data.suppliers || [], null, 2);
+    }
+  } catch(e) {
+    showToast('加载详情失败: ' + e.message, 'error');
+  }
+}
+
+function selectType(type) {
+  _currentType = type;
+  document.querySelectorAll('.type-option').forEach(el => {
+    el.classList.toggle('selected', el.dataset.type === type);
+  });
+  document.querySelectorAll('.config-section').forEach(el => el.classList.remove('show'));
+  const secMap = { db_query: 'dbSection', erp_http: 'erpSection', csv_file: 'csvSection', json_upload: 'jsonSection' };
+  const sec = document.getElementById(secMap[type]);
+  if (sec) sec.classList.add('show');
+  if (type === 'db_query') loadConnList();
+
+  // 测试按钮只对 db_query 和 erp_http 有意义
+  const testBtn = document.getElementById('testBtn');
+  testBtn.style.display = (type === 'db_query' || type === 'erp_http') ? '' : 'none';
+}
+
+// ─── KV 编辑器 ────────────────────────────────────────────
+function kvAdd(containerId) {
+  const container = document.getElementById(containerId);
+  const row = document.createElement('div');
+  row.className = 'kv-row';
+  row.innerHTML = `<input type="text" placeholder="Key"><input type="text" placeholder="Value"><button class="kv-del" onclick="kvDel(this)">×</button>`;
+  container.appendChild(row);
+}
+function kvDel(btn) { btn.parentElement.remove(); }
+function kvRead(containerId) {
+  const result = {};
+  document.querySelectorAll(`#${containerId} .kv-row`).forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const k = inputs[0].value.trim(), v = inputs[1].value.trim();
+    if (k) result[k] = v;
+  });
+  return result;
+}
+function resetKv(containerId, rows) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  rows.forEach(({ k, v }) => {
+    const row = document.createElement('div');
+    row.className = 'kv-row';
+    row.innerHTML = `<input type="text" placeholder="Key" value="${escAttr(k)}"><input type="text" placeholder="Value" value="${escAttr(v)}"><button class="kv-del" onclick="kvDel(this)">×</button>`;
+    container.appendChild(row);
+  });
+}
+
+// ─── CSV 上传 ─────────────────────────────────────────────
+function zoneDragOver(e, zoneId) { e.preventDefault(); document.getElementById(zoneId).classList.add('dragover'); }
+function zoneDragLeave(zoneId) { document.getElementById(zoneId).classList.remove('dragover'); }
+function zoneDrop(e, zoneId, category) {
+  e.preventDefault();
+  document.getElementById(zoneId).classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) doUploadCsv(file, category, zoneId);
+}
+function uploadCsv(input, category, zoneId) {
+  if (input.files[0]) doUploadCsv(input.files[0], category, zoneId);
+}
+async function doUploadCsv(file, category, zoneId) {
+  const resultId = { orders: 'ordersResult', stock: 'stockResult', suppliers: 'suppliersResult' }[category];
+  const hiddenId = { orders: 'csvOrdersFile', stock: 'csvStockFile', suppliers: 'csvSuppliersFile' }[category];
+  const resultEl = document.getElementById(resultId);
+  resultEl.innerHTML = '⏳ 上传中...';
+  resultEl.classList.add('show');
+  Object.assign(resultEl.style, { background: '#fefce8', borderColor: '#fde68a', color: '#92400e' });
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/datasource/upload/csv', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}` },
+      body: form,
+    });
+    const d = await res.json();
+    if (res.ok) {
+      document.getElementById(hiddenId).value = d.filename;
+      resultEl.innerHTML = `✅ 已上传：${d.filename}（${d.row_count} 行）`;
+      Object.assign(resultEl.style, { background: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' });
+    } else {
+      resultEl.innerHTML = `❌ 上传失败：${d.detail || '未知错误'}`;
+      Object.assign(resultEl.style, { background: '#fef2f2', borderColor: '#fca5a5', color: '#b91c1c' });
+    }
+  } catch(e) {
+    resultEl.innerHTML = `❌ 上传失败：${e.message}`;
+    Object.assign(resultEl.style, { background: '#fef2f2', borderColor: '#fca5a5', color: '#b91c1c' });
+  }
+}
+
+// ─── 测试连接 ─────────────────────────────────────────────
+async function testConnection() {
+  // 先保存（不设为活跃）再测试
+  const btn = document.getElementById('testBtn');
+  const btnText = document.getElementById('testBtnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> 测试中...';
+
+  try {
+    const body = buildRequestBody({ forTest: true });
+    if (!body) return;
+
+    // 临时注册（不设活跃）
+    const regBody = { ...body, set_active: false };
+    const regRes = await apiFetch('/datasource/register', { method: 'POST', body: JSON.stringify(regBody) });
+    const regData = await regRes.json();
+    if (!regRes.ok) { showToast(regData.detail || '注册失败，无法测试', 'error'); return; }
+
+    const tempId = regData.ds_id;
+    const testRes = await apiFetch(`/datasource/${tempId}/test`, { method: 'POST' });
+    const testData = await testRes.json();
+
+    // 删除临时记录
+    await apiFetch(`/datasource/${tempId}`, { method: 'DELETE' });
+
+    if (testData.status === 'ok') {
+      showToast(`✅ 连通正常 · 订单 ${testData.orders_count} 条 / 库存 ${testData.stock_count} 条 / 供应商 ${testData.suppliers_count} 条`, 'success');
+    } else {
+      showToast(`❌ 连接失败：${testData.error}`, 'error');
+    }
+  } catch(e) {
+    showToast('测试失败: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btnText.innerHTML = '🔌 测试连接';
+  }
+}
+
+// ─── 构造请求体 ───────────────────────────────────────────
+function buildRequestBody({ forTest = false } = {}) {
+  const name = document.getElementById('dsName').value.trim();
+  if (!name) { showToast('请填写数据源名称', 'error'); return null; }
+
+  const base = {
+    name,
+    description: document.getElementById('dsDesc').value.trim(),
+    ds_type: _currentType,
+    seasonal_index: parseSeasonalIndex(),
+    target_agents: [..._targetAgents],
+    set_active: document.getElementById('dsSetActive').checked,
+  };
+
+  if (_currentType === 'db_query') {
+    const connId = document.getElementById('dbConnId').value;
+    if (!connId) { showToast('请选择数据库连接', 'error'); return null; }
+
+    const dbBody = { ...base, db: { conn_id: connId, query_mode: _queryMode } };
+
+    if (_queryMode === 'table') {
+      const ordersTable = document.getElementById('dbOrdersTable').value.trim();
+      if (!ordersTable) { showToast('表名模式：请填写订单表名', 'error'); return null; }
+      Object.assign(dbBody.db, {
+        orders_table: ordersTable,
+        orders_where: document.getElementById('dbOrdersWhere').value.trim(),
+        orders_fields: document.getElementById('dbOrdersFields').value.trim(),
+        orders_limit: parseInt(document.getElementById('dbOrdersLimit').value) || 10000,
+        stock_table: document.getElementById('dbStockTable').value.trim(),
+        stock_where: document.getElementById('dbStockWhere').value.trim(),
+        stock_fields: document.getElementById('dbStockFields').value.trim(),
+        suppliers_table: document.getElementById('dbSuppliersTable').value.trim(),
+        suppliers_where: document.getElementById('dbSuppliersWhere').value.trim(),
+        suppliers_fields: document.getElementById('dbSuppliersFields').value.trim(),
+      });
+    } else if (_queryMode === 'sql') {
+      const ordersSql = document.getElementById('dbOrdersSql').value.trim();
+      if (!ordersSql) { showToast('SQL 模式：请填写订单查询 SQL', 'error'); return null; }
+      let queryParams = {};
+      const paramsRaw = document.getElementById('dbQueryParams').value.trim();
+      if (paramsRaw) {
+        try { queryParams = JSON.parse(paramsRaw); } catch(e) { showToast('查询参数 JSON 格式有误', 'error'); return null; }
+      }
+      Object.assign(dbBody.db, {
+        orders_sql: ordersSql,
+        stock_sql: document.getElementById('dbStockSql').value.trim(),
+        suppliers_sql: document.getElementById('dbSuppliersSql').value.trim(),
+        query_params: queryParams,
+      });
+    } else if (_queryMode === 'ai') {
+      const schemas = document.getElementById('dbTableSchemas').value.trim();
+      if (!schemas) { showToast('AI 模式：请填写表结构描述', 'error'); return null; }
+      dbBody.db.table_schemas = schemas;
+    }
+    return dbBody;
+
+  } else if (_currentType === 'erp_http') {
+    const baseUrl = document.getElementById('erpBaseUrl').value.trim();
+    if (!baseUrl) { showToast('请填写 ERP 基础 URL', 'error'); return null; }
+    return {
+      ...base,
+      erp: {
+        base_url: baseUrl,
+        orders_path: document.getElementById('erpOrdersPath').value.trim() || '/purchase/orders',
+        stock_path: document.getElementById('erpStockPath').value.trim(),
+        suppliers_path: document.getElementById('erpSuppliersPath').value.trim(),
+        headers: kvRead('erpHeaders'),
+        params: kvRead('erpParams'),
+        timeout: parseInt(document.getElementById('erpTimeout').value) || 30,
+      },
+    };
+
+  } else if (_currentType === 'csv_file') {
+    const ordersFile = document.getElementById('csvOrdersFile').value;
+    if (!ordersFile && !forTest) { showToast('请先上传采购订单 CSV 文件', 'error'); return null; }
+    return {
+      ...base,
+      csv: {
+        orders_file: ordersFile,
+        stock_file: document.getElementById('csvStockFile').value,
+        suppliers_file: document.getElementById('csvSuppliersFile').value,
+      },
+    };
+
+  } else if (_currentType === 'json_upload') {
+    return null; // json_upload 走单独流程
+  }
+  return null;
+}
+
+// ─── 保存数据源 ───────────────────────────────────────────
+async function saveDataSource() {
+  const name = document.getElementById('dsName').value.trim();
+  if (!name) { showToast('请填写数据源名称', 'error'); return; }
+
+  const btn = document.getElementById('saveBtn');
+  const btnText = document.getElementById('saveBtnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> 保存中...';
+
+  try {
+    if (_currentType === 'json_upload') {
+      const ordersRaw = document.getElementById('jsonOrders').value.trim();
+      if (!ordersRaw) { showToast('请填写采购订单 JSON', 'error'); return; }
+      let orders, stock = [], suppliers = [];
+      try { orders = JSON.parse(ordersRaw); } catch(e) { showToast('订单 JSON 格式错误: ' + e.message, 'error'); return; }
+      const stockRaw = document.getElementById('jsonStock').value.trim();
+      const suppRaw  = document.getElementById('jsonSuppliers').value.trim();
+      if (stockRaw) try { stock = JSON.parse(stockRaw); } catch(e) { showToast('库存 JSON 格式错误', 'error'); return; }
+      if (suppRaw)  try { suppliers = JSON.parse(suppRaw); } catch(e) { showToast('供应商 JSON 格式错误', 'error'); return; }
+
+      const res = await apiFetch('/datasource/upload/json', {
+        method: 'POST',
+        body: JSON.stringify({
+          name, description: document.getElementById('dsDesc').value.trim(),
+          orders, current_stock: stock, suppliers,
+          seasonal_index: parseSeasonalIndex(),
+          target_agents: [..._targetAgents],
+          set_active: document.getElementById('dsSetActive').checked,
+        }),
+      });
+      const d = await res.json();
+      if (res.ok) { showToast(`数据源「${name}」已保存，共 ${d.orders_count || 0} 条订单`, 'success'); closeModal(); loadDsList(); }
+      else showToast(d.detail || '保存失败', 'error');
+      return;
+    }
+
+    const body = buildRequestBody();
+    if (!body) return;
+
+    let res, d;
+    if (_editDsId) {
+      res = await apiFetch(`/datasource/${_editDsId}`, { method: 'PUT', body: JSON.stringify(body) });
+    } else {
+      res = await apiFetch('/datasource/register', { method: 'POST', body: JSON.stringify(body) });
+    }
+    d = await res.json();
+    if (res.ok) { showToast(`数据源「${name}」已${_editDsId ? '更新' : '注册'}`, 'success'); closeModal(); loadDsList(); }
+    else showToast(d.detail || (_editDsId ? '更新失败' : '注册失败'), 'error');
+  } catch(e) {
+    showToast('保存失败: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = _editDsId ? '保存修改' : '保存数据源';
+  }
+}
+
+let _subscribedAgentMap = {};  // agent_key -> agent_name
+
+// ─── 目标 Agent Tag 管理 ─────────────────────────────────────
+function rebuildTargetAgentTags() {
+  const wrap = document.getElementById('targetAgentsWrap');
+  wrap.innerHTML = _targetAgents.map((a, i) => {
+    const label = _subscribedAgentMap[a] || a;
+    return `<span class="agent-tag">${escHtml(label)}
+      <button class="agent-tag-del" onclick="removeTargetAgent(${i})" title="移除">×</button>
+    </span>`;
+  }).join('');
+}
+
+function removeTargetAgent(idx) {
+  _targetAgents.splice(idx, 1);
+  rebuildTargetAgentTags();
+}
+
+function taSelectChange(sel) {
+  const val = sel.value.trim();
+  if (!val) return;
+  if (!_targetAgents.includes(val)) {
+    _targetAgents.push(val);
+    rebuildTargetAgentTags();
+  }
+  sel.value = '';
+}
+
+async function loadSubscribedAgents() {
+  const sel = document.getElementById('targetAgentsSelect');
+  if (!sel) return;
+  try {
+    const res = await apiFetch('/tenant-admin/agents');
+    const data = await res.json();
+    const agents = (data.agents || []).filter(a => a.subscribed);
+    _subscribedAgentMap = {};
+    agents.forEach(a => { _subscribedAgentMap[a.agent_key] = a.agent_name || a.agent_key; });
+    sel.innerHTML = '<option value="">-- 选择 Agent 添加（留空=所有 Agent 均可使用）--</option>'
+      + agents.map(a => `<option value="${escAttr(a.agent_key)}">${escHtml(a.agent_name || a.agent_key)}</option>`).join('');
+    // 刷新标签显示（编辑时可能已有数据）
+    rebuildTargetAgentTags();
+  } catch(e) {
+    // 加载失败时保留空选项，不影响使用
+  }
+}
+
+function parseSeasonalIndex() {
+  const raw = document.getElementById('dsSeasonalIndex').value.trim();
+  if (!raw) return {};
+  try { return JSON.parse(raw); } catch(e) { showToast('季节指数格式有误，已忽略'); return {}; }
+}
+
+// ─── 工具 ─────────────────────────────────────────────────
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s) { return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;'); }
+
+// ─── 初始化 ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.self !== window.top) document.body.classList.add('embed-mode');
+  selectType('db_query');
+  selectQueryMode('table');
+  loadDsList();
+});
+</script>
+</body>
+</html>

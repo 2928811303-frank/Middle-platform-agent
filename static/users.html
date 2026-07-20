@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户管理</title>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--success:#10b981;--error:#ef4444;--text:#1e293b;--text-sec:#475569;--text-muted:#94a3b8;--border:#e2e8f0;--bg:#f1f5f9;--card:#ffffff;--radius:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.page{padding:24px}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-header h1{font-size:20px;font-weight:700}
+.page-header p{font-size:13px;color:var(--text-muted);margin-top:3px}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn-primary{background:var(--primary);color:white}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--text-sec)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn-danger{background:#fef2f2;color:var(--error);border:1.5px solid #fecaca}
+.btn-danger:hover{background:var(--error);color:white}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-warn{background:#fffbeb;color:#b45309;border:1.5px solid #fde68a}
+.btn-warn:hover{background:#f59e0b;color:white}
+.stat-row{display:flex;gap:16px;margin-bottom:24px}
+.stat-card{flex:1;background:var(--card);border-radius:var(--radius);padding:16px 20px;border:1px solid var(--border);display:flex;align-items:center;gap:14px}
+.stat-icon{font-size:28px}
+.stat-value{font-size:24px;font-weight:700}
+.stat-label{font-size:12px;color:var(--text-muted);margin-top:2px}
+.table-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.table-toolbar{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.table-toolbar h3{font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 20px;font-size:11.5px;font-weight:600;color:var(--text-muted);background:var(--bg);border-bottom:1px solid var(--border);letter-spacing:.5px;text-transform:uppercase}
+td{padding:14px 20px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfc}
+.user-cell{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700;flex-shrink:0}
+.user-main{font-weight:600}
+.user-sub{font-size:11px;color:var(--text-muted);margin-top:1px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:600}
+.badge-admin{background:#eff6ff;color:#2563eb}
+.badge-user{background:#f8fafc;color:#475569}
+.badge-active{background:#ecfdf5;color:#059669}
+.badge-disabled{background:#fef2f2;color:#dc2626}
+.actions{display:flex;gap:6px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:white;border-radius:16px;padding:28px;width:440px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);animation:modalIn .2s ease}
+@keyframes modalIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:20px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;color:var(--text);outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:10px;background:#1e293b;color:white;font-size:13.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:9999;animation:toastIn .3s ease;display:none}
+.toast.show{display:block}
+.toast.success{background:#065f46}
+.toast.error{background:#7f1d1d}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}}
+.required{color:var(--error)}
+.help-text{font-size:11.5px;color:var(--text-muted);margin-top:4px}
+.empty-row td{text-align:center;padding:48px;color:var(--text-muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>👥 用户管理</h1>
+      <p>管理平台登录账户，支持新增、编辑、启用/禁用操作</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreate()">＋ 新增用户</button>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-icon">👤</div><div><div class="stat-value" id="sTot">-</div><div class="stat-label">全部用户</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🔑</div><div><div class="stat-value" id="sAdm">-</div><div class="stat-label">管理员</div></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div><div class="stat-value" id="sAct">-</div><div class="stat-label">启用中</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🚫</div><div><div class="stat-value" id="sDis">-</div><div class="stat-label">已禁用</div></div></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-toolbar">
+      <h3>用户列表</h3>
+      <button class="btn btn-ghost btn-sm" onclick="loadUsers()">↺ 刷新</button>
+    </div>
+    <table>
+      <thead><tr><th>用户</th><th>角色</th><th>默认 Agent</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+      <tbody id="userTable"><tr class="empty-row"><td colspan="6">加载中...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">新增用户</div>
+    <input type="hidden" id="editUsername">
+    <div class="form-group">
+      <label>用户名 <span class="required">*</span></label>
+      <input type="text" id="fUsername" placeholder="英文字母/数字，3-20位" maxlength="20">
+      <div class="help-text" id="usernameHelp">字母开头，只含字母数字下划线</div>
+    </div>
+    <div class="form-group">
+      <label id="pwdLabel">密码 <span class="required">*</span></label>
+      <input type="password" id="fPassword" placeholder="至少6位" autocomplete="new-password">
+      <div class="help-text" id="pwdHelp">编辑时留空表示不修改密码</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>显示名称</label>
+        <input type="text" id="fDisplayName" placeholder="可选，留空使用用户名">
+      </div>
+      <div class="form-group">
+        <label>角色 <span class="required">*</span></label>
+        <select id="fRole">
+          <option value="user">普通用户</option>
+          <option value="admin">管理员</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>默认 Agent</label>
+      <select id="fDefaultAgent">
+        <option value="">-- 不指定（由系统自动路由）--</option>
+      </select>
+      <div class="help-text">会话时自动选中该 Agent，可在对话界面手动切换</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function _getToken() {
+  try { if (window.parent && window.parent._AI_TOKEN) return window.parent._AI_TOKEN; } catch(e) {}
+  let t = sessionStorage.getItem('ai_token');
+  if (!t) { t = localStorage.getItem('ai_token'); if (t) { sessionStorage.setItem('ai_token', t); localStorage.removeItem('ai_token'); } }
+  return t || '';
+}
+
+async function api(url, opts={}) {
+  const token = _getToken();
+  const res = await fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers||{}) } });
+  if (res.status === 401) {
+    sessionStorage.clear(); localStorage.clear();
+    try { window.top.postMessage({ type: 'unauthorized' }, '*'); } catch(e) {}
+    try { window.top.location.href = '/static/login.html'; } catch(e) { window.location.href = '/static/login.html'; }
+  }
+  return res;
+}
+
+async function loadUsers() {
+  try {
+    const r = await api('/auth/users');
+    if (!r.ok) { toast('加载失败：' + (await r.json()).detail, 'error'); return; }
+    const { users } = await r.json();
+    renderTable(users);
+    updateStats(users);
+  } catch(e) { toast('网络异常', 'error'); }
+}
+
+function updateStats(users) {
+  document.getElementById('sTot').textContent = users.length;
+  document.getElementById('sAdm').textContent = users.filter(u => u.role==='admin').length;
+  document.getElementById('sAct').textContent = users.filter(u => u.enabled).length;
+  document.getElementById('sDis').textContent = users.filter(u => !u.enabled).length;
+}
+
+function renderTable(users) {
+  const tb = document.getElementById('userTable');
+  if (!users.length) {
+    tb.innerHTML = '<tr class="empty-row"><td colspan="6">暂无用户数据</td></tr>';
+    return;
+  }
+  tb.innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div class="user-cell">
+          <div class="avatar">${(u.display_name||u.username)[0].toUpperCase()}</div>
+          <div><div class="user-main">${esc(u.display_name||u.username)}</div><div class="user-sub">@${esc(u.username)}</div></div>
+        </div>
+      </td>
+      <td><span class="badge badge-${u.role==='admin'?'admin':'user'}">${u.role==='admin'?'🔑 管理员':'👤 普通用户'}</span></td>
+      <td><span style="font-size:12px;color:var(--text-sec)">${u.default_agent ? '🤖 ' + esc(_agentNameMap[u.default_agent] || u.default_agent) : '<span style="color:var(--text-muted)">自动路由</span>'}</span></td>
+      <td><span class="badge badge-${u.enabled?'active':'disabled'}">${u.enabled?'● 启用':'○ 禁用'}</span></td>
+      <td style="color:var(--text-muted);font-size:12px">${fmtDate(u.created_at)}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm" onclick='openEdit(${JSON.stringify(u)})'>编辑</button>
+          <button class="btn btn-warn btn-sm" onclick="toggleUser('${u.username}',${u.enabled})">${u.enabled?'禁用':'启用'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.username}')">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fmtDate(s) {
+  if (!s) return '-';
+  try { return new Date(s).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch{ return s; }
+}
+
+let editMode = false;
+let _agentNameMap = {}; // agent_key -> agent_name
+
+async function loadAgents() {
+  try {
+    const r = await api('/tenant-admin/agents');
+    if (!r.ok) return;
+    const { agents } = await r.json();
+    const subscribed = (agents || []).filter(a => a.subscribed);
+    _agentNameMap = {};
+    subscribed.forEach(a => { _agentNameMap[a.agent_key] = a.agent_name || a.agent_key; });
+    const sel = document.getElementById('fDefaultAgent');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- 不指定（由系统自动路由）--</option>'
+      + subscribed.map(a => `<option value="${esc(a.agent_key)}">${esc(a.agent_name || a.agent_key)}</option>`).join('');
+    if (cur) sel.value = cur;
+  } catch(e) { /* 加载失败不影响主流程 */ }
+}
+
+function openCreate() {
+  editMode = false;
+  document.getElementById('modalTitle').textContent = '新增用户';
+  document.getElementById('fUsername').value = '';
+  document.getElementById('fUsername').disabled = false;
+  document.getElementById('fPassword').value = '';
+  document.getElementById('fPassword').placeholder = '至少6位';
+  document.getElementById('fDisplayName').value = '';
+  document.getElementById('fRole').value = 'user';
+  document.getElementById('fDefaultAgent').value = '';
+  document.getElementById('pwdLabel').innerHTML = '密码 <span class="required">*</span>';
+  document.getElementById('pwdHelp').style.display = 'none';
+  loadAgents();
+  document.getElementById('editModal').classList.add('show');
+}
+
+function openEdit(u) {
+  editMode = true;
+  document.getElementById('modalTitle').textContent = '编辑用户';
+  document.getElementById('editUsername').value = u.username;
+  document.getElementById('fUsername').value = u.username;
+  document.getElementById('fUsername').disabled = true;
+  document.getElementById('fPassword').value = '';
+  document.getElementById('fPassword').placeholder = '留空则不修改密码';
+  document.getElementById('fDisplayName').value = u.display_name || '';
+  document.getElementById('fRole').value = u.role;
+  document.getElementById('fDefaultAgent').value = u.default_agent || '';
+  document.getElementById('pwdLabel').textContent = '密码';
+  document.getElementById('pwdHelp').style.display = '';
+  loadAgents().then(() => {
+    document.getElementById('fDefaultAgent').value = u.default_agent || '';
+  });
+  document.getElementById('editModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('show');
+}
+
+async function saveUser() {
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = '保存中...';
+  try {
+    if (editMode) {
+      const username = document.getElementById('editUsername').value;
+      const body = {};
+      const pwd = document.getElementById('fPassword').value;
+      if (pwd) body.password = pwd;
+      body.display_name = document.getElementById('fDisplayName').value || username;
+      body.role = document.getElementById('fRole').value;
+      body.default_agent = document.getElementById('fDefaultAgent').value || '';
+      const r = await api(`/auth/users/${username}`, { method:'PUT', body:JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) { toast(d.detail||'更新失败','error'); return; }
+      toast('用户已更新','success');
+    } else {
+      const username = document.getElementById('fUsername').value.trim();
+      const password = document.getElementById('fPassword').value;
+      if (!username || !password) { toast('用户名和密码不能为空','error'); return; }
+      const body = { username, password, role:document.getElementById('fRole').value, display_name:document.getElementById('fDisplayName').value||username, default_agent:document.getElementById('fDefaultAgent').value||'' };
+      const r = await api('/auth/users', { method:'POST', body:JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) { toast(d.detail||'创建失败','error'); return; }
+      toast('用户创建成功','success');
+    }
+    closeModal();
+    loadUsers();
+  } catch(e) { toast('网络异常','error'); }
+  finally { btn.disabled=false; btn.textContent='保存'; }
+}
+
+async function toggleUser(username, currentEnabled) {
+  if (!confirm(`确认${currentEnabled?'禁用':'启用'}用户 ${username}？`)) return;
+  try {
+    const r = await api(`/auth/users/${username}`, { method:'PUT', body:JSON.stringify({enabled:!currentEnabled}) });
+    const d = await r.json();
+    if (!r.ok) { toast(d.detail||'操作失败','error'); return; }
+    toast(`用户已${currentEnabled?'禁用':'启用'}`, 'success');
+    loadUsers();
+  } catch(e) { toast('网络异常','error'); }
+}
+
+async function deleteUser(username) {
+  if (!confirm(`确认永久删除用户 ${username}？此操作不可恢复。`)) return;
+  try {
+    const r = await api(`/auth/users/${username}`, { method:'DELETE' });
+    const d = await r.json();
+    if (!r.ok) { toast(d.detail||'删除失败','error'); return; }
+    toast('用户已删除','success');
+    loadUsers();
+  } catch(e) { toast('网络异常','error'); }
+}
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// 点击遮罩关闭
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// 初始化：先加载 Agent 列表（供表格展示名称），再加载用户
+loadAgents().then(() => loadUsers());
+</script>
+</body>
+</html>

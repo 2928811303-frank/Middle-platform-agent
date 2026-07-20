@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP 接入配置</title>
+<style>
+  :root {
+    --primary:#2563eb; --success:#10b981; --warning:#f59e0b; --error:#ef4444;
+    --text:#1e293b; --text-sec:#475569; --muted:#94a3b8;
+    --border:#e2e8f0; --bg:#f1f5f9; --card:#fff;
+    --radius:10px; --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    background:var(--bg); color:var(--text); }
+  .page { max-width:1000px; margin:0 auto; padding:24px 28px; }
+  h2 { font-size:20px; font-weight:700; margin-bottom:4px; }
+  .sub { font-size:13px; color:var(--text-sec); margin-bottom:24px; }
+  h3 { font-size:14px; font-weight:700; margin-bottom:12px; color:var(--text); }
+
+  .card { background:var(--card); border-radius:var(--radius); padding:20px 24px;
+    border:1.5px solid var(--border); box-shadow:var(--shadow); margin-bottom:20px; }
+
+  /* 状态条 */
+  .status-bar { display:flex; align-items:center; gap:10px; padding:14px 18px;
+    background:#f0fdf4; border:1.5px solid #bbf7d0; border-radius:10px; margin-bottom:20px; }
+  .status-dot { width:10px; height:10px; border-radius:50%; background:var(--success);
+    box-shadow:0 0 8px #10b981; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.6} }
+  .status-text { font-size:13px; font-weight:600; color:#166534; }
+
+  /* 端点卡片 */
+  .endpoint-list { display:flex; flex-direction:column; gap:10px; }
+  .endpoint-item { display:flex; align-items:center; justify-content:space-between;
+    padding:12px 16px; background:#f8fafc; border-radius:8px; border:1px solid var(--border); }
+  .ep-left { display:flex; flex-direction:column; gap:3px; }
+  .ep-method { font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px;
+    color:#fff; background:var(--primary); letter-spacing:.5px; }
+  .ep-method.get { background:#10b981; }
+  .ep-url { font-family:monospace; font-size:13px; color:var(--text); }
+  .ep-desc { font-size:11px; color:var(--muted); }
+  .ep-right { display:flex; gap:6px; }
+  .btn { padding:6px 14px; border-radius:8px; font-size:12px; font-weight:500;
+    cursor:pointer; border:none; transition:all .15s; }
+  .btn-outline { background:#fff; border:1.5px solid var(--border); color:var(--text-sec); }
+  .btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:#1d4ed8; }
+
+  /* 代码块 */
+  pre { background:#1e293b; color:#e2e8f0; border-radius:10px; padding:16px 18px;
+    font-family:monospace; font-size:12px; line-height:1.7; overflow-x:auto;
+    white-space:pre-wrap; word-break:break-all; }
+  code { background:#f1f5f9; padding:2px 6px; border-radius:4px; font-family:monospace;
+    font-size:12px; color:var(--primary); }
+
+  /* 能力统计 */
+  .cap-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+  .cap-card { background:#f8fafc; border-radius:10px; padding:16px; text-align:center;
+    border:1.5px solid var(--border); }
+  .cap-card .val { font-size:26px; font-weight:700; color:var(--primary); }
+  .cap-card .lbl { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  /* 工具列表 */
+  .tools-list { max-height:300px; overflow-y:auto; }
+  .tool-item { padding:10px 12px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px; }
+  .tool-item:last-child { border-bottom:none; }
+  .tool-name { font-family:monospace; font-size:12px; color:var(--primary); flex:1; }
+  .tool-desc { font-size:11px; color:var(--muted); flex:2; }
+  .tool-badge { font-size:10px; padding:2px 7px; border-radius:10px;
+    background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; white-space:nowrap; }
+
+  /* 测试区 */
+  .test-area { background:#f8fafc; border-radius:8px; padding:14px;
+    border:1px dashed var(--border); }
+  .test-row { display:flex; gap:8px; margin-bottom:10px; }
+  .test-input { flex:1; padding:8px 12px; border:1.5px solid var(--border); border-radius:8px;
+    font-size:13px; outline:none; }
+  .test-input:focus { border-color:var(--primary); }
+  .test-result { background:#1e293b; color:#e2e8f0; border-radius:8px; padding:14px;
+    font-family:monospace; font-size:12px; white-space:pre-wrap; max-height:200px;
+    overflow-y:auto; display:none; }
+
+  /* 配置示例 */
+  .config-tabs { display:flex; gap:2px; margin-bottom:12px; }
+  .config-tab { padding:6px 14px; border-radius:8px 8px 0 0; font-size:12px; font-weight:500;
+    cursor:pointer; border:1.5px solid var(--border); background:#f8fafc; color:var(--muted);
+    border-bottom:none; }
+  .config-tab.active { background:var(--card); color:var(--primary); border-color:var(--primary); }
+  .config-content { display:none; }
+  .config-content.active { display:block; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h2>🔌 MCP 协议接入</h2>
+  <p class="sub">Model Context Protocol 标准接口，将 top-ai 的能力接入 Claude Desktop、Cursor 等AI客户端</p>
+
+  <!-- 服务状态 -->
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span class="status-text">MCP 服务运行中</span>
+    <span style="font-size:12px;color:#166534;margin-left:8px" id="serverVersion">协议版本: 2024-11-05</span>
+    <button class="btn btn-outline" style="margin-left:auto" onclick="loadInfo()">↺ 刷新状态</button>
+  </div>
+
+  <!-- 能力统计 -->
+  <div class="card">
+    <h3>📊 服务能力</h3>
+    <div class="cap-grid" id="capGrid">
+      <div class="cap-card"><div class="val" id="toolsCount">-</div><div class="lbl">可用工具</div></div>
+      <div class="cap-card"><div class="val" id="resourcesCount">-</div><div class="lbl">资源列表</div></div>
+      <div class="cap-card"><div class="val" id="promptsCount">-</div><div class="lbl">提示词</div></div>
+      <div class="cap-card"><div class="val" style="color:var(--success)">2</div><div class="lbl">传输协议</div></div>
+    </div>
+  </div>
+
+  <!-- 接入端点 -->
+  <div class="card">
+    <h3>🔗 接入端点</h3>
+    <div class="endpoint-list" id="endpointList">
+      <div class="endpoint-item">
+        <div class="ep-left">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="ep-method">POST</span>
+            <span class="ep-url" id="mainEndpoint">/mcp</span>
+          </div>
+          <span class="ep-desc">MCP 主端点（JSON-RPC 2.0 over HTTP POST）</span>
+        </div>
+        <div class="ep-right">
+          <button class="btn btn-outline" onclick="copyEndpoint('main')">复制</button>
+          <button class="btn btn-primary" onclick="testMcp()">测试</button>
+        </div>
+      </div>
+      <div class="endpoint-item">
+        <div class="ep-left">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="ep-method get">GET</span>
+            <span class="ep-url" id="sseEndpoint">/mcp/sse</span>
+          </div>
+          <span class="ep-desc">MCP SSE 传输端点（Server-Sent Events）</span>
+        </div>
+        <div class="ep-right">
+          <button class="btn btn-outline" onclick="copyEndpoint('sse')">复制</button>
+        </div>
+      </div>
+      <div class="endpoint-item">
+        <div class="ep-left">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="ep-method get">GET</span>
+            <span class="ep-url">/mcp/info</span>
+          </div>
+          <span class="ep-desc">服务信息端点（可用于 MCP Client 自动发现）</span>
+        </div>
+        <div class="ep-right">
+          <button class="btn btn-outline" onclick="openInfo()">查看</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户端配置示例 -->
+  <div class="card">
+    <h3>🛠 客户端配置示例</h3>
+    <div class="config-tabs">
+      <div class="config-tab active" onclick="switchConfig(this,'cc')">Claude Desktop</div>
+      <div class="config-tab" onclick="switchConfig(this,'cursor')">Cursor</div>
+      <div class="config-tab" onclick="switchConfig(this,'custom')">自定义接入</div>
+    </div>
+    <div class="config-content active" id="cc">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">将以下配置添加到 Claude Desktop 的 <code>claude_desktop_config.json</code>：</p>
+      <pre id="claudeConfig">加载中...</pre>
+      <button class="btn btn-outline" style="margin-top:8px" onclick="copyConfig('claudeConfig')">复制配置</button>
+    </div>
+    <div class="config-content" id="cursor">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">在 Cursor 设置中添加 MCP 服务器：</p>
+      <pre id="cursorConfig">加载中...</pre>
+      <button class="btn btn-outline" style="margin-top:8px" onclick="copyConfig('cursorConfig')">复制配置</button>
+    </div>
+    <div class="config-content" id="custom">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">使用标准 MCP JSON-RPC 2.0 协议调用示例（curl）：</p>
+      <pre id="curlConfig">加载中...</pre>
+    </div>
+  </div>
+
+  <!-- MCP 工具列表 -->
+  <div class="card">
+    <h3>⚡ 可用工具列表</h3>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <span style="font-size:12px;color:var(--muted)">来源：技能库 + 内置工具（RAG检索/RPA/Agent分派）</span>
+      <button class="btn btn-outline" onclick="loadTools()">刷新</button>
+    </div>
+    <div class="tools-list" id="toolsList">
+      <div style="text-align:center;padding:20px;color:var(--muted)">加载中...</div>
+    </div>
+  </div>
+
+  <!-- MCP 测试 -->
+  <div class="card">
+    <h3>🧪 接口测试</h3>
+    <div class="test-area">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">JSON-RPC 2.0 请求体：</div>
+      <div class="test-row">
+        <textarea class="test-input" id="testPayload" style="min-height:100px;font-family:monospace;font-size:12px" rows="5">{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {}
+}</textarea>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn btn-outline" onclick="setPayload('initialize')">initialize</button>
+        <button class="btn btn-outline" onclick="setPayload('tools/list')">tools/list</button>
+        <button class="btn btn-outline" onclick="setPayload('resources/list')">resources/list</button>
+        <button class="btn btn-outline" onclick="setPayload('prompts/list')">prompts/list</button>
+        <button class="btn btn-outline" onclick="setPayload('rag_search')">RAG搜索示例</button>
+        <button class="btn btn-primary" onclick="sendTest()">发送请求</button>
+      </div>
+      <div class="test-result" id="testResult"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = window.location.origin;
+let _mcpInfo = {};
+
+function getToken() {
+  let t = sessionStorage.getItem('ai_token');
+  if (!t) { t = localStorage.getItem('ai_token'); if (t) { sessionStorage.setItem('ai_token', t); localStorage.removeItem('ai_token'); } }
+  return t || '';
+}
+function authFetch(url, opts = {}) {
+  return fetch(url, {
+    ...opts,
+    headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  });
+}
+
+async function loadInfo() {
+  try {
+    const resp = await fetch('/mcp/info');
+    _mcpInfo = await resp.json();
+    document.getElementById('toolsCount').textContent = _mcpInfo.capabilities?.tools || '-';
+    document.getElementById('resourcesCount').textContent = _mcpInfo.capabilities?.resources || '-';
+    document.getElementById('promptsCount').textContent = 'dynamic';
+    updateEndpoints();
+    updateConfigs();
+  } catch(e) {
+    console.error('MCP info load failed', e);
+  }
+}
+
+function updateEndpoints() {
+  const base = BASE;
+  document.getElementById('mainEndpoint').textContent = base + '/mcp';
+  document.getElementById('sseEndpoint').textContent = base + '/mcp/sse';
+}
+
+function updateConfigs() {
+  const base = BASE;
+  document.getElementById('claudeConfig').textContent = JSON.stringify({
+    mcpServers: {
+      "top-ai": {
+        transport: "http",
+        url: base + "/mcp",
+        headers: { "Authorization": "Bearer <your_token>" }
+      }
+    }
+  }, null, 2);
+
+  document.getElementById('cursorConfig').textContent = JSON.stringify({
+    mcp: {
+      servers: [{
+        name: "top-ai",
+        transport: "http",
+        url: base + "/mcp",
+        headers: { "Authorization": "Bearer <your_token>" }
+      }]
+    }
+  }, null, 2);
+
+  document.getElementById('curlConfig').textContent =
+`# 1. 获取工具列表
+curl -X POST ${base}/mcp \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer <your_token>" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+
+# 2. 调用RAG检索
+curl -X POST ${base}/mcp \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer <your_token>" \\
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rag_search","arguments":{"query":"采购流程","top_k":3}}}'
+
+# 3. 调用智能体分派
+curl -X POST ${base}/mcp \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer <your_token>" \\
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"agent_dispatch","arguments":{"user_input":"帮我查询库存状态"}}}'`;
+}
+
+async function loadTools() {
+  try {
+    const resp = await authFetch('/mcp', {
+      method: 'POST',
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+    });
+    const data = await resp.json();
+    const tools = data.result?.tools || [];
+    const el = document.getElementById('toolsList');
+    if (!tools.length) { el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted)">暂无工具</div>'; return; }
+    el.innerHTML = tools.map(t => `
+      <div class="tool-item">
+        <span class="tool-name">${t.name}</span>
+        <span class="tool-desc">${t.description}</span>
+        <span class="tool-badge">${t.name.startsWith('skill_') ? '技能' : '内置'}</span>
+      </div>
+    `).join('');
+  } catch(e) { document.getElementById('toolsList').innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted)">加载失败</div>'; }
+}
+
+function copyEndpoint(type) {
+  const url = type === 'main' ? BASE + '/mcp' : BASE + '/mcp/sse';
+  navigator.clipboard.writeText(url).then(() => showToast('已复制'));
+}
+
+function copyConfig(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('配置已复制'));
+}
+
+function openInfo() { window.open('/mcp/info', '_blank'); }
+
+function switchConfig(el, id) {
+  document.querySelectorAll('.config-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.config-content').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+const PAYLOADS = {
+  'initialize': { jsonrpc:'2.0', id:1, method:'initialize', params:{ protocolVersion:'2024-11-05', capabilities:{}, clientInfo:{name:'test',version:'1.0'} } },
+  'tools/list': { jsonrpc:'2.0', id:1, method:'tools/list', params:{} },
+  'resources/list': { jsonrpc:'2.0', id:1, method:'resources/list', params:{} },
+  'prompts/list': { jsonrpc:'2.0', id:1, method:'prompts/list', params:{} },
+  'rag_search': { jsonrpc:'2.0', id:1, method:'tools/call', params:{ name:'rag_search', arguments:{ query:'采购订单流程', category:'supply_chain', top_k:3 } } },
+};
+
+function setPayload(key) {
+  const p = PAYLOADS[key];
+  if (p) document.getElementById('testPayload').value = JSON.stringify(p, null, 2);
+}
+
+async function testMcp() {
+  const payload = { jsonrpc:'2.0', id:1, method:'tools/list', params:{} };
+  await sendMcp(payload);
+}
+
+async function sendTest() {
+  try {
+    const payload = JSON.parse(document.getElementById('testPayload').value);
+    await sendMcp(payload);
+  } catch(e) { alert('JSON格式有误'); }
+}
+
+async function sendMcp(payload) {
+  const resultEl = document.getElementById('testResult');
+  resultEl.textContent = '请求中...';
+  resultEl.style.display = 'block';
+  try {
+    const resp = await authFetch('/mcp', { method:'POST', body:JSON.stringify(payload) });
+    const data = await resp.json();
+    resultEl.textContent = JSON.stringify(data, null, 2);
+  } catch(e) {
+    resultEl.textContent = '请求失败: ' + e.message;
+  }
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1e293b;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s';
+  document.body.appendChild(t);
+  setTimeout(() => t.style.opacity = '1', 10);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 200); }, 2000);
+}
+
+loadInfo();
+loadTools();
+</script>
+</body>
+</html>

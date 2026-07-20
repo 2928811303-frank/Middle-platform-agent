@@ -1,0 +1,48 @@
+# FastAPI 服务框架
+fastapi
+uvicorn[standard]
+python-multipart
+
+# LangChain Agent 框架
+langchain
+langchain-core
+langchain-community
+langchain-openai
+langchain-text-splitters
+langchain-huggingface
+
+# RAG 相关
+chromadb
+sentence-transformers
+
+# HTTP 请求
+httpx
+requests
+aiohttp
+
+# 数据处理
+pydantic
+pydantic-settings
+python-dotenv
+
+# 文档处理
+pypdf
+python-docx
+openpyxl
+
+# 数据库
+pymongo
+redis
+motor
+pymysql
+DBUtils
+psycopg2-binary
+
+# 工具
+loguru
+tenacity
+jinja2
+
+# JWT 鉴权
+python-jose[cryptography]
+passlib[bcrypt]
